@@ -1,0 +1,27 @@
+plugins {
+    id 'com.android.application' version '8.13.0'
+}
+
+android {
+    namespace 'mx.salatv.player'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'mx.salatv.player'
+        minSdk 24
+        targetSdk 35
+        versionCode 20
+        versionName '0.16.0'
+    }
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['src']
+            res.srcDirs = ['res']
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.media3:media3-exoplayer:1.8.0'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.8.0'
+}
