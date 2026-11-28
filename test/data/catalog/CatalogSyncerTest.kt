@@ -62,6 +62,9 @@ private class MemoryCatalogDao : CatalogDao {
         categories[index] = categories[index].copy(syncedGeneration = generation)
     }
 
+    override suspend fun count(provider: String, kind: ContentKind, id: String) =
+        items.count { it.kind == kind && it.id == id }
+
     override fun observeCategories(provider: String, kind: ContentKind): Flow<List<CatalogCategoryEntity>> = error("no usado")
     override fun itemsOfCategory(provider: String, kind: ContentKind, category: String): PagingSource<Int, CatalogItemEntity> = error("no usado")
     override fun allItems(provider: String, kind: ContentKind): PagingSource<Int, CatalogItemEntity> = error("no usado")

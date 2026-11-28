@@ -159,6 +159,7 @@ class XtreamClient(
                             seriesId = series.id,
                             seriesTitle = series.title,
                             episode = number,
+                            cover = series.cover,
                         ),
                     )
                 }

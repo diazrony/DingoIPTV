@@ -83,6 +83,18 @@ class CatalogRepository(private val database: DingoDatabase, private val status:
         )
     }
 
+    /**
+     * Si el contenido sigue en el Catálogo. Mientras la descarga no haya terminado se asume que sí,
+     * para no marcar como perdido algo que solo todavía no llegó. Un Episodio depende de su Serie.
+     */
+    suspend fun isAvailable(content: Content): Boolean {
+        val provider = database.providers().current()?.id ?: return true
+        if ((dao.run(provider)?.completedAt ?: 0L) == 0L) return true
+        val kind = if (content.kind == ContentKind.EPISODE) ContentKind.SERIES else content.kind
+        val id = if (content.kind == ContentKind.EPISODE) content.seriesId else content.id
+        return dao.count(provider, kind, id) > 0
+    }
+
     private fun CatalogItemEntity.toContent() =
         Content(kind, id, name, extension = extension, episode = num, cover = cover, plot = plot)
 

@@ -19,7 +19,7 @@ data class CatalogCategoryEntity(
 @Entity(
     tableName = "catalog_items",
     primaryKeys = ["providerId", "kind", "categoryId", "id"],
-    indices = [Index(value = ["providerId", "kind", "name"])],
+    indices = [Index(value = ["providerId", "kind", "name"]), Index(value = ["providerId", "kind", "id"])],
 )
 data class CatalogItemEntity(
     val providerId: String,

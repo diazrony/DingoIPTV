@@ -19,13 +19,31 @@ import kotlinx.coroutines.flow.map
 enum class Shelf(val key: String) { FAVORITES("favorites"), PLANNED("planned") }
 
 /** Un contenido guardado en un estante. [scheduledAt] es 0 si no tiene horario. */
-data class SavedItem(val content: Content, val scheduledAt: Long) {
+data class SavedItem(val content: Content, val scheduledAt: Long, val available: Boolean = true) {
     /** "Ya es hora": tenía horario y ya llegó. */
     fun isDue(now: Long): Boolean = scheduledAt in 1..now
 }
 
 /** Dónde se quedó una persona en un contenido. */
-data class Progress(val content: Content, val positionMs: Long, val finished: Boolean, val updatedAt: Long)
+data class Progress(
+    val content: Content,
+    val positionMs: Long,
+    val finished: Boolean,
+    val updatedAt: Long,
+    val available: Boolean = true,
+)
+
+/**
+ * Últimos vistos: lo más reciente primero y cada Serie una sola vez, con su Episodio más reciente.
+ * [rows] debe venir ordenado del más reciente al más antiguo.
+ */
+fun latestPerSeries(rows: List<Progress>): List<Progress> {
+    val seen = mutableSetOf<String>()
+    return rows.filter { row ->
+        val content = row.content
+        content.kind != ContentKind.EPISODE || seen.add(content.seriesId)
+    }
+}
 
 /**
  * Único punto de entrada a los datos locales: Perfiles, Proveedor, estantes y progreso.
@@ -113,7 +131,7 @@ class DingoRepository(
 
     fun saved(shelf: Shelf): Flow<List<SavedItem>> = scoped { profile, provider ->
         database.saved().observe(profile, provider, shelf.key).map { rows ->
-            rows.map { SavedItem(it.content, it.scheduledAt) }
+            rows.map { SavedItem(it.saved.content, it.saved.scheduledAt, it.available) }
         }
     }
 
@@ -147,7 +165,11 @@ class DingoRepository(
     // ---- Progreso y Últimos vistos ----
 
     fun recent(limit: Int = RECENT_LIMIT): Flow<List<Progress>> = scoped { profile, provider ->
-        database.progress().observeRecent(profile, provider, limit).map { rows -> rows.map(::toProgress) }
+        // Se piden de más: varios episodios de una misma Serie se colapsan en uno solo.
+        database.progress().observeRecent(profile, provider, limit * RECENT_OVERFETCH).map { rows ->
+            latestPerSeries(rows.map { Progress(it.progress.content, it.progress.positionMs, it.progress.finished, it.progress.updatedAt, it.available) })
+                .take(limit)
+        }
     }
 
     suspend fun progressOf(content: Content): Progress? {
@@ -195,6 +217,7 @@ class DingoRepository(
         const val DEFAULT_PROFILE_NAME = "Principal"
         const val MAX_PROFILE_NAME = 30
         const val RECENT_LIMIT = 20
+        private const val RECENT_OVERFETCH = 4
 
         fun create(context: Context): DingoRepository {
             val app = context.applicationContext

@@ -78,6 +78,9 @@ interface CatalogDao {
 
     // ---- Consulta ----
 
+    @Query("SELECT COUNT(*) FROM catalog_items WHERE providerId = :provider AND kind = :kind AND id = :id")
+    suspend fun count(provider: String, kind: ContentKind, id: String): Int
+
     @Query("SELECT * FROM catalog_categories WHERE providerId = :provider AND kind = :kind ORDER BY position")
     fun observeCategories(provider: String, kind: ContentKind): Flow<List<CatalogCategoryEntity>>
 

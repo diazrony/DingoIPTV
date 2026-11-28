@@ -45,3 +45,8 @@ data class ProgressEntity(
     val finished: Boolean,
     val updatedAt: Long,
 )
+
+/** Un guardado con su disponibilidad: si ya no está en el Catálogo se marca, nunca se borra solo. */
+data class SavedRow(@Embedded val saved: SavedEntity, val available: Boolean)
+
+data class ProgressRow(@Embedded val progress: ProgressEntity, val available: Boolean)

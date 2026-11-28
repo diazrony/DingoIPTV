@@ -1,5 +1,7 @@
 package com.dingoiptv.tv.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dingoiptv.tv.CatalogSyncWorker
@@ -7,6 +9,8 @@ import com.dingoiptv.tv.AppContainer
 import com.dingoiptv.tv.data.Content
 import com.dingoiptv.tv.data.ContentKind
 import com.dingoiptv.tv.data.Progress
+import com.dingoiptv.tv.data.SavedItem
+import com.dingoiptv.tv.data.Shelf
 import com.dingoiptv.tv.data.ProviderAccount
 import com.dingoiptv.tv.data.ProviderException
 import com.dingoiptv.tv.data.XtreamClient
@@ -16,6 +20,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -57,6 +62,23 @@ class AppViewModel(private val container: AppContainer, private val appContext: 
     private val _progress = MutableStateFlow<Progress?>(null)
     /** Dónde se quedó la persona en el contenido abierto, si se quedó. */
     val progress: StateFlow<Progress?> = _progress
+
+    private val _available = MutableStateFlow(true)
+    /** Falso si el contenido abierto ya no está en el Catálogo del Proveedor. */
+    val available: StateFlow<Boolean> = _available
+
+    /** Últimos vistos; null mientras se lee por primera vez (así la pantalla sabe cuándo decidir con qué abrir). */
+    val recent: StateFlow<List<Progress>?> =
+        repository.recent().map<List<Progress>, List<Progress>?> { it }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val favorites: StateFlow<List<SavedItem>> =
+        repository.saved(Shelf.FAVORITES).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val planned: StateFlow<List<SavedItem>> =
+        repository.saved(Shelf.PLANNED).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Pestaña del Catálogo (0 = Inicio, 1..3 = secciones; -1 = sin decidir) y categoría elegida: se conservan al volver de un detalle. */
+    var catalogTab by androidx.compose.runtime.mutableIntStateOf(-1)
+    var catalogCategory by androidx.compose.runtime.mutableStateOf<String?>(null)
 
     private var account: ProviderAccount? = null
     private var currentDetail: Content? = null
@@ -130,6 +152,8 @@ class AppViewModel(private val container: AppContainer, private val appContext: 
     fun open(content: Content) {
         currentDetail = content
         _progress.value = null
+        _available.value = true
+        viewModelScope.launch { _available.value = catalog.isAvailable(content) }
         _episodes.value = EpisodesState.Loading
         _screen.value = Screen.Detail(content)
         viewModelScope.launch { _progress.value = repository.progressOf(content) }
@@ -152,6 +176,62 @@ class AppViewModel(private val container: AppContainer, private val appContext: 
         }
     }
 
+    // ---- Favoritos y Para ver ----
+
+    fun toggleFavorite(content: Content) {
+        viewModelScope.launch { repository.toggleSaved(Shelf.FAVORITES, content) }
+    }
+
+    /** Agrega a Para ver, con [scheduledAt] si es un Recordatorio (0 = sin hora). Si ya estaba, lo actualiza. */
+    fun plan(content: Content, scheduledAt: Long = 0) {
+        viewModelScope.launch { repository.save(Shelf.PLANNED, content, scheduledAt) }
+    }
+
+    fun unplan(content: Content) {
+        viewModelScope.launch { repository.unsave(Shelf.PLANNED, content) }
+    }
+
+    /** Abre un guardado de Favoritos o Para ver. */
+    fun openSaved(item: SavedItem) = open(item.content)
+
+    /**
+     * Abre un elemento de Últimos vistos. Un Episodio sin terminar se reanuda directo; si ya está Visto
+     * se sigue con el siguiente, y si no hay siguiente se abre la Serie.
+     */
+    fun openRecent(entry: Progress) {
+        val content = entry.content
+        if (content.kind != ContentKind.EPISODE) {
+            open(content)
+            return
+        }
+        val series = Content(ContentKind.SERIES, content.seriesId, content.seriesTitle, cover = content.cover)
+        if (!entry.available) {
+            open(series)
+            return
+        }
+        currentDetail = null
+        if (!entry.finished) {
+            play(content)
+            return
+        }
+        val client = account?.let { XtreamClient(it) }
+        if (client == null) {
+            open(series)
+            return
+        }
+        viewModelScope.launch {
+            val next = try {
+                val all = client.episodes(series).values.flatten()
+                all.getOrNull(all.indexOfFirst { it.id == content.id } + 1).takeIf { all.any { e -> e.id == content.id } }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            if (next != null) play(next) else open(series)
+        }
+    }
+
     // ---- Reproducción ----
 
     fun play(content: Content, fromStart: Boolean = false) {
@@ -171,7 +251,10 @@ class AppViewModel(private val container: AppContainer, private val appContext: 
     fun back() {
         when (val current = _screen.value) {
             is Screen.Player -> currentDetail?.let { open(it) } ?: run { _screen.value = Screen.Catalog }
-            is Screen.Detail -> _screen.value = Screen.Catalog
+            is Screen.Detail -> {
+                currentDetail = null
+                _screen.value = Screen.Catalog
+            }
             else -> Unit
         }
     }

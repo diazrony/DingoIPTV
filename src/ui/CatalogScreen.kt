@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -52,40 +53,54 @@ import com.dingoiptv.tv.data.catalog.SectionProgress
 @Composable
 fun CatalogScreen(vm: AppViewModel) {
     val sections by vm.sections.collectAsState()
-    var kindIndex by rememberSaveable { mutableStateOf(0) }
-    var categoryId by rememberSaveable { mutableStateOf<String?>(null) }
-    val kind = CATALOG_KINDS[kindIndex]
+    val recent by vm.recent.collectAsState()
+    // 0 = Inicio, 1..3 = TV en vivo, Películas, Series; -1 = todavía sin decidir.
+    val tab = vm.catalogTab
+    val categoryId = vm.catalogCategory
     val tabFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { tabFocus.requestFocus() } }
+    // Con historial se abre en Inicio (volver a lo que estabas viendo); sin él, directo a TV en vivo.
+    LaunchedEffect(recent) {
+        val known = recent
+        if (vm.catalogTab == -1 && known != null) vm.catalogTab = if (known.isEmpty()) 1 else 0
+    }
+    LaunchedEffect(tab == -1) { if (tab != -1) runCatching { tabFocus.requestFocus() } }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 40.dp, vertical = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("dingo iptv", style = MaterialTheme.typography.titleLarge, color = Desierto.Ocre)
             Spacer(Modifier.width(20.dp))
-            CATALOG_KINDS.forEachIndexed { index, tabKind ->
+            val titles = listOf("Inicio") + CATALOG_KINDS.map(::sectionTitle)
+            titles.forEachIndexed { index, title ->
                 Button(
-                    onClick = { kindIndex = index; categoryId = null },
-                    colors = if (index == kindIndex) primaryButtonColors() else quietButtonColors(),
-                    modifier = if (index == kindIndex) Modifier.focusRequester(tabFocus) else Modifier,
-                ) { Text(sectionTitle(tabKind)) }
+                    onClick = { vm.catalogTab = index; vm.catalogCategory = null },
+                    colors = if (index == tab) primaryButtonColors() else quietButtonColors(),
+                    modifier = if (index == tab) Modifier.focusRequester(tabFocus) else Modifier,
+                ) { Text(title) }
             }
             Spacer(Modifier.weight(1f))
             Button(onClick = vm::refresh, colors = quietButtonColors()) { Text("Actualizar catálogo") }
         }
         DownloadStrip(sections, vm::retry)
         Spacer(Modifier.height(14.dp))
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            CategoryRail(vm, kind, categoryId, onSelect = { categoryId = it })
-            Box(Modifier.weight(1f).fillMaxSize()) {
-                val section = sections[kind] ?: SectionProgress(kind)
-                when {
-                    section.hasContent -> ContentGrid(vm, kind, categoryId)
-                    section.error != null -> SectionError(section.error, vm::retry)
-                    section.complete -> Text(
-                        "Tu proveedor no tiene ${sectionTitle(kind).lowercase()} en esta cuenta.",
-                        color = Desierto.ArenaApagada, style = MaterialTheme.typography.bodyLarge,
-                    )
-                    else -> SkeletonGrid(kind)
+        when {
+            tab == -1 -> Unit
+            tab == 0 -> HomeScreen(vm)
+            else -> {
+                val kind = CATALOG_KINDS[tab - 1]
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    CategoryRail(vm, kind, categoryId, onSelect = { vm.catalogCategory = it })
+                    Box(Modifier.weight(1f).fillMaxSize()) {
+                        val section = sections[kind] ?: SectionProgress(kind)
+                        when {
+                            section.hasContent -> ContentGrid(vm, kind, categoryId)
+                            section.error != null -> SectionError(section.error, vm::retry)
+                            section.complete -> Text(
+                                "Tu proveedor no tiene ${sectionTitle(kind).lowercase()} en esta cuenta.",
+                                color = Desierto.ArenaApagada, style = MaterialTheme.typography.bodyLarge,
+                            )
+                            else -> SkeletonGrid(kind)
+                        }
+                    }
                 }
             }
         }

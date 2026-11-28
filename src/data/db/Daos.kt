@@ -63,11 +63,19 @@ interface ProviderDao {
 @Dao
 interface SavedDao {
     /** Con horario primero (el más próximo), después los que no lo tienen, por orden de guardado. */
+    /**
+     * Con horario primero (el más próximo), después los que no lo tienen, por orden de guardado.
+     * "available" es falso solo si la descarga del Catálogo terminó y el contenido ya no aparece.
+     */
     @Query(
-        "SELECT * FROM saved WHERE profileId = :profile AND providerId = :provider AND shelf = :shelf " +
-            "ORDER BY CASE WHEN scheduledAt = 0 THEN 1 ELSE 0 END, scheduledAt, savedAt DESC",
+        "SELECT s.*, (EXISTS(SELECT 1 FROM catalog_items c WHERE c.providerId = s.providerId " +
+            "AND c.kind = CASE WHEN s.c_kind = 'EPISODE' THEN 'SERIES' ELSE s.c_kind END " +
+            "AND c.id = CASE WHEN s.c_kind = 'EPISODE' THEN s.c_seriesId ELSE s.c_id END) " +
+            "OR NOT EXISTS(SELECT 1 FROM catalog_runs r WHERE r.providerId = s.providerId AND r.completedAt > 0)) AS available " +
+            "FROM saved s WHERE s.profileId = :profile AND s.providerId = :provider AND s.shelf = :shelf " +
+            "ORDER BY CASE WHEN s.scheduledAt = 0 THEN 1 ELSE 0 END, s.scheduledAt, s.savedAt DESC",
     )
-    fun observe(profile: String, provider: String, shelf: String): Flow<List<SavedEntity>>
+    fun observe(profile: String, provider: String, shelf: String): Flow<List<SavedRow>>
 
     @Query(
         "SELECT * FROM saved WHERE profileId = :profile AND providerId = :provider " +
@@ -88,10 +96,14 @@ interface SavedDao {
 @Dao
 interface ProgressDao {
     @Query(
-        "SELECT * FROM progress WHERE profileId = :profile AND providerId = :provider " +
-            "ORDER BY updatedAt DESC LIMIT :limit",
+        "SELECT p.*, (EXISTS(SELECT 1 FROM catalog_items c WHERE c.providerId = p.providerId " +
+            "AND c.kind = CASE WHEN p.c_kind = 'EPISODE' THEN 'SERIES' ELSE p.c_kind END " +
+            "AND c.id = CASE WHEN p.c_kind = 'EPISODE' THEN p.c_seriesId ELSE p.c_id END) " +
+            "OR NOT EXISTS(SELECT 1 FROM catalog_runs r WHERE r.providerId = p.providerId AND r.completedAt > 0)) AS available " +
+            "FROM progress p WHERE p.profileId = :profile AND p.providerId = :provider " +
+            "ORDER BY p.updatedAt DESC LIMIT :limit",
     )
-    fun observeRecent(profile: String, provider: String, limit: Int): Flow<List<ProgressEntity>>
+    fun observeRecent(profile: String, provider: String, limit: Int): Flow<List<ProgressRow>>
 
     @Query(
         "SELECT * FROM progress WHERE profileId = :profile AND providerId = :provider AND contentKey = :key",
