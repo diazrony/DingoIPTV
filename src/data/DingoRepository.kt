@@ -59,6 +59,15 @@ class DingoRepository(
         return id
     }
 
+    /** El Perfil activo, o el primero si el activo ya no existe; null si todavía no hay ninguno. */
+    suspend fun existingProfile(): String? {
+        val existing = database.profiles().all()
+        if (existing.isEmpty()) return null
+        val current = activeProfileId.value
+        if (current != null && existing.any { it.id == current }) return current
+        return existing.first().id.also { select(it) }
+    }
+
     suspend fun addProfile(name: String): String {
         val id = newId()
         database.profiles().upsert(ProfileEntity(id, name.trim().take(MAX_PROFILE_NAME), clock()))

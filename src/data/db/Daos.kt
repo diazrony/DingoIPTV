@@ -103,7 +103,10 @@ interface ProgressDao {
 }
 
 @Database(
-    entities = [ProfileEntity::class, ProviderEntity::class, SavedEntity::class, ProgressEntity::class],
+    entities = [
+        ProfileEntity::class, ProviderEntity::class, SavedEntity::class, ProgressEntity::class,
+        CatalogCategoryEntity::class, CatalogItemEntity::class, CatalogRunEntity::class,
+    ],
     version = 1,
     exportSchema = false,
 )
@@ -112,4 +115,5 @@ abstract class DingoDatabase : RoomDatabase() {
     abstract fun providers(): ProviderDao
     abstract fun saved(): SavedDao
     abstract fun progress(): ProgressDao
+    abstract fun catalog(): CatalogDao
 }

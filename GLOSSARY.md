@@ -25,6 +25,10 @@ _Avoid_: Título (como término general), item, stream
 Una señal de televisión en vivo del **Proveedor**.
 _Avoid_: Stream, señal, estación
 
+**Catálogo**:
+Todos los **Canales**, **Películas** y **Series** de un **Proveedor**, descargados y guardados en el dispositivo para consultarlos al instante. Es de todo el hogar: no cambia de un **Perfil** a otro, a diferencia de **Favoritos**, **Para ver** y **Últimos vistos**.
+_Avoid_: Biblioteca, lista de canales, contenido (como conjunto)
+
 **TV en vivo**:
 La sección donde se navegan y reproducen los **Canales**.
 _Avoid_: Guía en vivo, canales
