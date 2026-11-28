@@ -26,3 +26,10 @@ proveedor-pruebas.*
 
 # Volcados de memoria de Gradle/Kotlin
 *.hprof
+
+# Herramientas de IA de terceros (cada una con su propia licencia): no se publican
+.agents/
+.claude/
+.codex/
+.impeccable/
+skills-lock.json
