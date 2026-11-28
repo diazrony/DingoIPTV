@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#3B2416</color>
+    <color name="dingo_splash_fondo">#F6E7D2</color>
+    <color name="dingo_splash_icono">#3B2416</color>
+    <color name="dingo_ocre">#E8833A</color>
+    <color name="dingo_ocre_oscuro">#C4621F</color>
+    <color name="dingo_oxido">#A14E14</color>
+    <color name="dingo_cafe">#3B2416</color>
+    <color name="dingo_arena">#F6E7D2</color>
+    <!-- Fondo de la interfaz de TV: café más profundo que el de marca. -->
+    <color name="dingo_fondo">#1E120A</color>
+</resources>

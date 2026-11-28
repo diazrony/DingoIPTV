@@ -1,4 +1,4 @@
-package mx.salatv.player;
+package com.dingoiptv.tv;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -39,10 +39,19 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.datasource.DefaultHttpDataSource;
 
 public class MainActivity extends Activity {
-    private static final int BG = 0xff101722;
-    private static final int PANEL = 0xff202e40;
-    private static final int ACCENT = 0xff9ce9d1;
-    private static final int MUTED = 0xffb5c6d9;
+    // Paleta Desierto de Dingo IPTV (ver brand/dingo/LEEME.md).
+    private static final int BG = 0xff1e120a;       // fondo: café profundo
+    private static final int SURFACE = 0xff2a190f;  // superficies bajas: rieles, avisos, tarjetas en reposo
+    private static final int PANEL = 0xff3b2416;    // café de marca: botones y campos en reposo
+    private static final int RAISED = 0xff4a2e1c;   // tarjeta enfocada, fondo de pósters
+    private static final int ACCENT = 0xffe8833a;   // ocre: foco
+    private static final int PRESSED = 0xffc4621f;  // ocre oscuro: presionado, en reproducción
+    private static final int TEXT = 0xfff6e7d2;     // arena: texto principal
+    private static final int MUTED = 0xffcdb49a;    // arena apagada: texto secundario
+    private static final int PLATE = 0xfff6e7d2;    // arena: placa detrás de logos de canales
+    private static final int GOLD = 0xffe6be7e;     // dorado: series y canales elegidos para el mosaico
+    private static final int CLAY = 0xffe39c86;     // arcilla: películas
+    private static final String APP_NAME = "Dingo IPTV";
     private static final String KEY = "sala-tv-profile";
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ExecutorService network = Executors.newSingleThreadExecutor();
@@ -143,7 +152,7 @@ public class MainActivity extends Activity {
         TextView view = new TextView(this);
         view.setText(text);
         view.setTextSize(size);
-        view.setTextColor(Color.WHITE);
+        view.setTextColor(TEXT);
         view.setPadding(dp(4), dp(5), dp(4), dp(5));
         return view;
     }
@@ -159,14 +168,14 @@ public class MainActivity extends Activity {
         view.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         view.setPadding(dp(16), 0, dp(16), 0);
         int[][] states = {{android.R.attr.state_focused}, {}};
-        view.setTextColor(new ColorStateList(states, new int[]{BG, Color.WHITE}));
+        view.setTextColor(new ColorStateList(states, new int[]{BG, TEXT}));
         view.setBackgroundTintList(null);
         view.setStateListAnimator(null);
         android.graphics.drawable.StateListDrawable background = new android.graphics.drawable.StateListDrawable();
-        background.addState(new int[]{android.R.attr.state_pressed}, panel(0xff74cdb0, 12));
+        background.addState(new int[]{android.R.attr.state_pressed}, panel(PRESSED, 12));
         background.addState(states[0], panel(ACCENT, 12));
-        GradientDrawable active = panel(0xff23443f, 12);
-        active.setStroke(dp(1), 0xff519a86);
+        GradientDrawable active = panel(0xff4f2a12, 12);
+        active.setStroke(dp(1), PRESSED);
         background.addState(new int[]{android.R.attr.state_selected}, active);
         background.addState(states[1], panel(PANEL, 12));
         view.setBackground(background);
@@ -191,20 +200,18 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(BG);
         root.setPadding(dp(38), dp(22), dp(30), dp(18));
         TextView heading = label(title, 30);
-        heading.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
+        heading.setTypeface(display());
         heading.setPadding(dp(4), dp(4), dp(4), dp(14));
-        if (title.equals("Rabbit IPTV")) {
+        if (title.equals(APP_NAME)) {
             LinearLayout brand = new LinearLayout(this);
             brand.setGravity(Gravity.CENTER_VERTICAL);
-            brand.setPadding(0, 0, 0, dp(7));
+            brand.setPadding(dp(4), dp(4), 0, dp(12));
             ImageView mark = new ImageView(this);
-            android.graphics.drawable.BitmapDrawable logo = new android.graphics.drawable.BitmapDrawable(
-                    getResources(), homeBrand());
-            logo.setFilterBitmap(true);
-            mark.setImageDrawable(logo);
-            mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            mark.setImageResource(R.drawable.dingo_logo);
+            mark.setAdjustViewBounds(true);
+            mark.setScaleType(ImageView.ScaleType.FIT_START);
             mark.setContentDescription(title);
-            brand.addView(mark, new LinearLayout.LayoutParams(dp(68), dp(50)));
+            brand.addView(mark, new LinearLayout.LayoutParams(-2, dp(46)));
             root.addView(brand);
         } else root.addView(heading);
         scroller = new ScrollView(this);
@@ -215,43 +222,22 @@ public class MainActivity extends Activity {
         setContentView(root);
     }
 
-    private android.graphics.Bitmap brandOnDark;
+    private android.graphics.Typeface display;
 
-    private android.graphics.Bitmap homeBrand() {
-        if (brandOnDark != null) return brandOnDark;
-        android.graphics.Bitmap source = android.graphics.BitmapFactory.decodeResource(
-                getResources(), R.drawable.rabbit_home);
-        int width = source.getWidth();
-        int height = source.getHeight();
-        int[] pixels = new int[width * height];
-        source.getPixels(pixels, 0, width, 0, 0, width, height);
-        source.recycle();
-        for (int i = 0; i < pixels.length; i++) {
-            int color = pixels[i];
-            int lowest = Math.min(Color.red(color), Math.min(Color.green(color), Color.blue(color)));
-            int opacity = Math.min(255, Math.max(0, (243 - lowest) * 3));
-            if (opacity == 0) {
-                pixels[i] = Color.TRANSPARENT;
-                continue;
+    /** Poppins SemiBold, la letra de la marca, para títulos. */
+    private android.graphics.Typeface display() {
+        if (display == null) {
+            try {
+                display = android.graphics.Typeface.createFromAsset(getAssets(), "fonts/Poppins-SemiBold.ttf");
+            } catch (RuntimeException missing) {
+                display = android.graphics.Typeface.create("sans-serif-medium", 0);
             }
-            int red = removeWhite(Color.red(color), opacity);
-            int green = removeWhite(Color.green(color), opacity);
-            int blue = removeWhite(Color.blue(color), opacity);
-            int luminance = (red * 21 + green * 72 + blue * 7) / 100;
-            float contrast = Math.max(0, 85 - luminance) / 180f;
-            pixels[i] = Color.argb(opacity, red + Math.round((232 - red) * contrast),
-                    green + Math.round((242 - green) * contrast), blue + Math.round((255 - blue) * contrast));
         }
-        brandOnDark = android.graphics.Bitmap.createBitmap(pixels, width, height, android.graphics.Bitmap.Config.ARGB_8888);
-        return brandOnDark;
-    }
-
-    private static int removeWhite(int channel, int opacity) {
-        return Math.max(0, 255 - (255 - channel) * 255 / opacity);
+        return display;
     }
 
     private void home() {
-        page("Rabbit IPTV", this::finish);
+        page(APP_NAME, this::finish);
         LinearLayout account = new LinearLayout(this);
         content.addView(account);
         Button profile = button(account, "Perfil · " + profileName(userProfile), this::profiles);
@@ -317,7 +303,7 @@ public class MainActivity extends Activity {
 
     private LinearLayout homeShelf(String title) {
         TextView heading = label(title, 23);
-        heading.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
+        heading.setTypeface(display());
         heading.setPadding(0, dp(7), 0, dp(8));
         content.addView(heading);
         HorizontalScrollView scroller = new HorizontalScrollView(this);
@@ -333,7 +319,7 @@ public class MainActivity extends Activity {
         TextView empty = label(message, 16);
         empty.setTextColor(MUTED);
         empty.setPadding(dp(18), dp(13), dp(18), dp(13));
-        empty.setBackground(panel(0xff172232, 14));
+        empty.setBackground(panel(SURFACE, 14));
         row.addView(empty);
     }
 
@@ -341,17 +327,17 @@ public class MainActivity extends Activity {
         boolean live = item.kind.equals("live");
         boolean series = item.kind.equals("episode") || item.kind.equals("series");
         String kind = live ? "TV en vivo" : series ? "Serie" : "Película";
-        int accent = live ? 0xff9ce9d1 : series ? 0xffffbcaa : 0xffd0c2ff;
+        int accent = live ? ACCENT : series ? GOLD : CLAY;
         LinearLayout card = new LinearLayout(this);
         card.setFocusable(true);
         card.setContentDescription(kind + ", " + item.title + ", " + subtitle);
         card.setOnClickListener(v -> open.run());
         card.setPadding(dp(7), dp(7), dp(9), dp(7));
-        GradientDrawable focused = panel(0xff243247, 15);
+        GradientDrawable focused = panel(RAISED, 15);
         focused.setStroke(dp(2), accent);
         android.graphics.drawable.StateListDrawable surface = new android.graphics.drawable.StateListDrawable();
         surface.addState(new int[]{android.R.attr.state_focused}, focused);
-        surface.addState(new int[]{}, panel(0xff192536, 15));
+        surface.addState(new int[]{}, panel(SURFACE, 15));
         card.setBackground(surface);
         LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(275), dp(96));
         size.setMarginEnd(dp(12));
@@ -361,7 +347,7 @@ public class MainActivity extends Activity {
             ImageView thumbnail = poster(item.cover);
             if (live) {
                 thumbnail.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                thumbnail.setBackgroundColor(0xffecf2f4);
+                thumbnail.setBackgroundColor(PLATE);
                 thumbnail.setPadding(dp(3), dp(3), dp(3), dp(3));
             }
             art = thumbnail;
@@ -370,7 +356,7 @@ public class MainActivity extends Activity {
             TextView mark = label(live ? "◉" : series ? "▶" : "▷", 26);
             mark.setGravity(Gravity.CENTER);
             mark.setTextColor(accent);
-            mark.setBackground(panel(live ? 0xff194842 : series ? 0xff573731 : 0xff40345c, 10));
+            mark.setBackground(panel(live ? 0xff4d2a12 : series ? 0xff4a3818 : 0xff4c2a20, 10));
             art = mark;
         }
         art.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -551,8 +537,8 @@ public class MainActivity extends Activity {
     }
 
     private View homeCard(LinearLayout row, String title, int section, Runnable open) {
-        int[] colors = {0xff15655d, 0xff4f4482, 0xff8a493c};
-        int[] shade = {0xff142c32, 0xff251f3b, 0xff392625};
+        int[] colors = {0xffa14e14, 0xff8f4a37, 0xff8a6526};
+        int[] shade = {0xff3b2416, 0xff38201a, 0xff362612};
         FrameLayout card = new FrameLayout(this);
         card.setFocusable(true);
         card.setContentDescription(title);
@@ -563,7 +549,7 @@ public class MainActivity extends Activity {
         GradientDrawable focused = new GradientDrawable(GradientDrawable.Orientation.BL_TR,
                 new int[]{shade[section], colors[section]});
         focused.setCornerRadius(dp(20));
-        focused.setStroke(dp(3), 0xffe9fff8);
+        focused.setStroke(dp(3), TEXT);
         android.graphics.drawable.StateListDrawable state = new android.graphics.drawable.StateListDrawable();
         state.addState(new int[]{android.R.attr.state_focused}, focused);
         state.addState(new int[]{}, idle);
@@ -574,10 +560,10 @@ public class MainActivity extends Activity {
             @Override protected void onDraw(android.graphics.Canvas canvas) {
                 canvas.save();
                 canvas.scale(getWidth() / 100f, getHeight() / 100f);
-                pen.setColor(0x247effdf);
+                pen.setColor(0x24f6e7d2);
                 pen.setStyle(android.graphics.Paint.Style.FILL);
                 canvas.drawCircle(57, 48, 45, pen);
-                pen.setColor(0xffe4fff7);
+                pen.setColor(TEXT);
                 pen.setStyle(android.graphics.Paint.Style.STROKE);
                 pen.setStrokeWidth(3);
                 pen.setStrokeCap(android.graphics.Paint.Cap.ROUND);
@@ -607,7 +593,7 @@ public class MainActivity extends Activity {
         art.setMargins(0, dp(8), dp(10), 0);
         card.addView(symbol, art);
         TextView text = label(title, 23);
-        text.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
+        text.setTypeface(display());
         text.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         FrameLayout.LayoutParams caption = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
         caption.setMargins(dp(15), 0, dp(10), dp(11));
@@ -633,7 +619,7 @@ public class MainActivity extends Activity {
         field.setSingleLine();
         field.setInputType(type);
         field.setTextSize(17);
-        field.setTextColor(Color.WHITE);
+        field.setTextColor(TEXT);
         field.setHintTextColor(MUTED);
         field.setPadding(dp(16), 0, dp(16), 0);
         GradientDrawable selected = panel(PANEL, 12);
@@ -878,7 +864,7 @@ public class MainActivity extends Activity {
         liveSidebar.setOrientation(LinearLayout.HORIZONTAL);
         liveSidebar.setPadding(dp(24), 0, dp(14), dp(16));
         LinearLayout rail = column();
-        rail.setBackground(panel(0xff182333, 18));
+        rail.setBackground(panel(SURFACE, 18));
         rail.setPadding(dp(10), dp(8), dp(2), dp(8));
         liveSidebar.addView(rail, mode == 0 ? new LinearLayout.LayoutParams(dp(182), -1)
                 : new LinearLayout.LayoutParams(0, -1, 2));
@@ -893,7 +879,7 @@ public class MainActivity extends Activity {
         liveSidebar.addView(channelPane, new LinearLayout.LayoutParams(0, -1, mode == 0 ? 1 : 5));
         if (mode == 0) {
             liveInline = new FrameLayout(this);
-            liveInline.setBackground(panel(0xff0b1018, 12));
+            liveInline.setBackground(panel(0xff140c06, 12));
             LinearLayout.LayoutParams videoSpace = new LinearLayout.LayoutParams(-1, dp(184));
             videoSpace.setMargins(0, 0, dp(8), dp(10));
             channelPane.addView(liveInline, videoSpace);
@@ -918,7 +904,7 @@ public class MainActivity extends Activity {
             right.addView(detailsScroll, new LinearLayout.LayoutParams(-1, -1));
             guideDetails = column();
             guideDetails.setPadding(dp(16), dp(14), dp(10), dp(14));
-            guideDetails.setBackground(panel(0xff182333, 18));
+            guideDetails.setBackground(panel(SURFACE, 18));
             detailsScroll.addView(guideDetails);
             guideDetails.addView(label(mode == 1 ? "Elige una película" : "Elige una serie", 21));
         }
@@ -941,13 +927,13 @@ public class MainActivity extends Activity {
         }
         liveStatus = label("Selecciona un canal para reproducir", 16);
         liveStatus.setGravity(Gravity.CENTER);
-        liveStatus.setBackgroundColor(0xb0101a28);
+        liveStatus.setBackgroundColor(0xb01e120a);
         livePreview.addView(liveStatus, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
         if (mode == 0) {
             liveActions = column();
             liveActions.setPadding(dp(8), dp(5), dp(8), dp(5));
             liveActions.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
-                    new int[]{0xfa101722, 0xd2101722}));
+                    new int[]{0xfa1e120a, 0xd21e120a}));
             livePreview.addView(liveActions, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
             liveActions.setVisibility(View.GONE);
         }
@@ -993,15 +979,15 @@ public class MainActivity extends Activity {
                 tile.setContentDescription(item.title);
                 android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
                 states.addState(new int[]{android.R.attr.state_focused}, panel(ACCENT, 10));
-                states.addState(new int[]{android.R.attr.state_activated}, panel(0xffb999ff, 10));
-                states.addState(new int[]{android.R.attr.state_selected}, panel(0xff57a997, 10));
+                states.addState(new int[]{android.R.attr.state_activated}, panel(GOLD, 10));
+                states.addState(new int[]{android.R.attr.state_selected}, panel(PRESSED, 10));
                 states.addState(new int[]{}, panel(PANEL, 10));
                 tile.setBackground(states);
                 if (item.cover.startsWith("https://")) {
                     ImageView logo = poster(item.cover);
                     logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
                     logo.setPadding(dp(10), dp(5), dp(10), dp(5));
-                    logo.setBackgroundColor(0xffecf1f6);
+                    logo.setBackgroundColor(PLATE);
                     tile.addView(logo, new LinearLayout.LayoutParams(-1, 0, 1));
                 } else {
                     TextView mark = label("◉", 26);
@@ -1091,7 +1077,7 @@ public class MainActivity extends Activity {
 
     private ImageView poster(String url) {
         ImageView view = new ImageView(this);
-        view.setBackgroundColor(0xff29364a);
+        view.setBackgroundColor(RAISED);
         view.setScaleType(ImageView.ScaleType.CENTER_CROP);
         if (!url.startsWith("https://")) return view;
         android.graphics.Bitmap cached = posters.get(url);
@@ -1459,7 +1445,7 @@ public class MainActivity extends Activity {
                 focus.addState(new int[]{}, panel(Color.TRANSPARENT, 0));
                 tile.setForeground(focus);
                 TextView title = label(channel.title + " · Cargando…", 15);
-                title.setBackgroundColor(0xcc101722);
+                title.setBackgroundColor(0xcc1e120a);
                 tile.addView(title, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
                 tile.setOnClickListener(v -> {
                     multiAudio = slot;
@@ -1496,7 +1482,7 @@ public class MainActivity extends Activity {
                 @Override public void onRenderedFirstFrame() {
                     title.setText(channel.title);
                     storeProgress(channel, 0, false);
-                    android.util.Log.i("SalaTVLive", "Multiview first frame, tile " + slot);
+                    android.util.Log.i("DingoLive", "Multiview first frame, tile " + slot);
                 }
                 @Override public void onPlayerError(PlaybackException error) {
                     handler.post(() -> {
@@ -1538,11 +1524,11 @@ public class MainActivity extends Activity {
                 handler.removeCallbacks(retry);
                 liveStatus.setVisibility(View.GONE);
                 storeProgress(0, false);
-                android.util.Log.i("SalaTVLive", "First video frame rendered");
+                android.util.Log.i("DingoLive", "First video frame rendered");
             }
 
             @Override public void onPlayerError(PlaybackException error) {
-                android.util.Log.w("SalaTVLive", error.getErrorCodeName());
+                android.util.Log.w("DingoLive", error.getErrorCodeName());
                 handler.post(retry);
             }
 

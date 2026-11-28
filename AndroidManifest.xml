@@ -2,8 +2,8 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-feature android:name="android.software.leanback" android:required="true"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
-    <application android:label="Rabbit IPTV" android:banner="@drawable/rabbit_banner" android:icon="@drawable/rabbit_icon" android:enableOnBackInvokedCallback="false"
-        android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false"
+    <application android:label="Dingo IPTV" android:banner="@drawable/banner" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:enableOnBackInvokedCallback="false"
+        android:theme="@style/Theme.Dingo" android:allowBackup="false"
         android:usesCleartextTraffic="true">
         <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="landscape">
             <intent-filter>

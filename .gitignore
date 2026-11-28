@@ -9,3 +9,17 @@ local.properties
 *.jks
 *.keystore
 *.idsig
+
+# Gradle y Kotlin
+.kotlin/
+.externalNativeBuild/
+.cxx/
+captures/
+
+# Configuración local de herramientas (no compartir)
+.claude/settings.local.json
+.impeccable/config.local.json
+
+# Datos de pruebas con un Proveedor real: nunca al repositorio
+*.secrets.properties
+proveedor-pruebas.*

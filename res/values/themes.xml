@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fondo café oscuro desde el primer cuadro, igual al fondo de la app. -->
+    <style name="Theme.Dingo" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/dingo_fondo</item>
+        <item name="android:colorAccent">@color/dingo_ocre</item>
+        <item name="android:colorPrimary">@color/dingo_cafe</item>
+        <item name="android:colorPrimaryDark">@color/dingo_fondo</item>
+    </style>
+</resources>

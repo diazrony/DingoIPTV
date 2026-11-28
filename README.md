@@ -1,4 +1,4 @@
-# Rabbit IPTV
+# Dingo IPTV
 
 Reproductor para Android TV con guía de canales, películas y series. Incluye multipantalla, favoritos, recordatorios dentro de la app e historial por perfil local.
 
