@@ -110,6 +110,13 @@ interface ProgressDao {
     )
     suspend fun find(profile: String, provider: String, key: String): ProgressEntity?
 
+    /** Lo que la persona lleva visto de una Serie, episodio por episodio. */
+    @Query(
+        "SELECT * FROM progress WHERE profileId = :profile AND providerId = :provider " +
+            "AND c_kind = 'EPISODE' AND c_seriesId = :seriesId",
+    )
+    fun observeSeries(profile: String, provider: String, seriesId: String): Flow<List<ProgressEntity>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun put(entry: ProgressEntity)
 }
@@ -119,7 +126,7 @@ interface ProgressDao {
         ProfileEntity::class, ProviderEntity::class, SavedEntity::class, ProgressEntity::class,
         CatalogCategoryEntity::class, CatalogItemEntity::class, CatalogRunEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class DingoDatabase : RoomDatabase() {
@@ -128,4 +135,17 @@ abstract class DingoDatabase : RoomDatabase() {
     abstract fun saved(): SavedDao
     abstract fun progress(): ProgressDao
     abstract fun catalog(): CatalogDao
+}
+
+/**
+ * v1 → v2: el Catálogo gana la columna de búsqueda. El Catálogo se puede volver a bajar, así que se
+ * vacía para que se descargue de nuevo con ella; Perfiles, Favoritos, Para ver y Últimos vistos no se tocan.
+ */
+val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("DELETE FROM catalog_items")
+        db.execSQL("DELETE FROM catalog_categories")
+        db.execSQL("DELETE FROM catalog_runs")
+        db.execSQL("ALTER TABLE catalog_items ADD COLUMN searchKey TEXT NOT NULL DEFAULT ''")
+    }
 }

@@ -97,6 +97,26 @@ interface CatalogDao {
     )
     fun allItems(provider: String, kind: ContentKind): PagingSource<Int, CatalogItemEntity>
 
+    // ---- Búsqueda: [term] ya viene normalizado (minúsculas, sin acentos y sin comodines) ----
+
+    @Query(
+        "SELECT * FROM catalog_items WHERE providerId = :provider AND kind = :kind AND searchKey LIKE '%' || :term || '%' " +
+            "GROUP BY id ORDER BY (searchKey LIKE :term || '%') DESC, name COLLATE NOCASE LIMIT :limit",
+    )
+    fun observeSearch(provider: String, kind: ContentKind, term: String, limit: Int): Flow<List<CatalogItemEntity>>
+
+    @Query(
+        "SELECT * FROM catalog_items WHERE providerId = :provider AND kind = :kind AND searchKey LIKE '%' || :term || '%' " +
+            "GROUP BY id ORDER BY (searchKey LIKE :term || '%') DESC, name COLLATE NOCASE",
+    )
+    fun search(provider: String, kind: ContentKind, term: String): PagingSource<Int, CatalogItemEntity>
+
+    @Query(
+        "SELECT COUNT(DISTINCT id) FROM catalog_items WHERE providerId = :provider AND kind = :kind " +
+            "AND searchKey LIKE '%' || :term || '%'",
+    )
+    fun observeSearchCount(provider: String, kind: ContentKind, term: String): Flow<Int>
+
     @Query("SELECT COUNT(DISTINCT id) FROM catalog_items WHERE providerId = :provider AND kind = :kind")
     fun observeCount(provider: String, kind: ContentKind): Flow<Int>
 

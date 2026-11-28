@@ -23,7 +23,9 @@ import java.util.concurrent.TimeUnit
 
 /** Piezas compartidas de la app: todo vive en el dispositivo. */
 class AppContainer(context: Context) {
-    private val database = Room.databaseBuilder(context, DingoDatabase::class.java, "dingo.db").build()
+    private val database = Room.databaseBuilder(context, DingoDatabase::class.java, "dingo.db")
+        .addMigrations(com.dingoiptv.tv.data.db.MIGRATION_1_2)
+        .build()
     val syncStatus = SyncStatus()
     val repository = DingoRepository(
         database, KeystoreVault(), context.getSharedPreferences("dingo", Context.MODE_PRIVATE),

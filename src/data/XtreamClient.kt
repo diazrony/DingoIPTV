@@ -85,8 +85,21 @@ class XtreamClient(
     }
 
     /** Temporadas ordenadas, con sus episodios ordenados. */
-    suspend fun episodes(series: Content): TreeMap<Int, List<Content>> =
-        parseEpisodes(JSONObject(request("get_series_info", "series_id", series.id)).opt("episodes"), series)
+    suspend fun episodes(series: Content): TreeMap<Int, List<Content>> = seriesInfo(series).seasons
+
+    /** Ficha, temporadas y datos de cada episodio de una Serie, en una sola petición. */
+    suspend fun seriesInfo(series: Content): SeriesInfo {
+        val json = JSONObject(request("get_series_info", "series_id", series.id))
+        return SeriesInfo(
+            details = parseDetails(json.optJSONObject("info")),
+            seasons = parseEpisodes(json.opt("episodes"), series),
+            extras = parseEpisodeExtras(json.opt("episodes")),
+        )
+    }
+
+    /** Ficha de una Película: sinopsis, género, año, nota, duración, reparto y fondo. */
+    suspend fun movieDetails(movie: Content): ContentDetails =
+        parseDetails(JSONObject(request("get_vod_info", "vod_id", movie.id)).optJSONObject("info"))
 
     /**
      * Resuelve la dirección real de un Canal. Acepta redirecciones solo a HTTPS o al puerto de video
@@ -139,6 +152,77 @@ class XtreamClient(
         }
 
         private fun JSONArray.objects(): List<JSONObject> = (0 until length()).mapNotNull { optJSONObject(it) }
+
+        private val YEAR = Regex("(19|20)[0-9]{2}")
+        private val CLOCK = Regex("([0-9]{1,2}):([0-9]{2})(:[0-9]{2})?")
+
+        private fun JSONObject.text(vararg names: String): String =
+            names.firstNotNullOfOrNull { name -> optString(name).trim().takeIf { it.isNotEmpty() && it != "null" } }.orEmpty()
+
+        /** "02:15:00" o "135" → minutos; 0 si no se entiende. */
+        fun minutesOf(raw: String): Int =
+            CLOCK.matchEntire(raw.trim())?.let { it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() }
+                ?: raw.trim().toIntOrNull() ?: 0
+
+        /** Minutos → "2 h 15 min" o "45 min"; vacío si no hay dato. */
+        fun formatDuration(raw: String): String {
+            val minutes = minutesOf(raw)
+            return when {
+                minutes <= 0 -> ""
+                minutes < 60 -> "$minutes min"
+                minutes % 60 == 0 -> "${minutes / 60} h"
+                else -> "${minutes / 60} h ${minutes % 60} min"
+            }
+        }
+
+        fun parseDetails(info: JSONObject?): ContentDetails {
+            if (info == null) return ContentDetails()
+            val backdrop = info.optJSONArray("backdrop_path")?.optString(0).orEmpty()
+                .ifEmpty { info.optString("backdrop_path") }.takeIf { it.startsWith("http") }.orEmpty()
+            val rating = info.text("rating").toDoubleOrNull()?.takeIf { it > 0 }
+            return ContentDetails(
+                plot = info.text("plot", "description"),
+                genre = info.text("genre"),
+                year = YEAR.find(info.text("releasedate", "releaseDate", "release_date", "year"))?.value.orEmpty(),
+                rating = rating,
+                duration = formatDuration(info.text("duration", "episode_run_time")),
+                cast = info.text("cast", "actors"),
+                director = info.text("director"),
+                country = info.text("country"),
+                backdrop = backdrop,
+            )
+        }
+
+        /** Imagen, sinopsis y duración de cada episodio, por id de episodio. */
+        fun parseEpisodeExtras(raw: Any?): Map<String, EpisodeExtra> {
+            val result = HashMap<String, EpisodeExtra>()
+            fun add(list: JSONArray?) {
+                if (list == null) return
+                for (i in 0 until list.length()) {
+                    val value = list.optJSONObject(i) ?: continue
+                    val id = value.optString("id")
+                    if (!id.matches(DIGITS)) continue
+                    val info = value.optJSONObject("info")
+                    val seconds = info?.optInt("duration_secs") ?: 0
+                    val minutes = if (seconds > 0) (seconds + 30) / 60 else minutesOf(info?.text("duration").orEmpty())
+                    result[id] = EpisodeExtra(
+                        thumb = info?.text("movie_image").orEmpty().takeIf { it.startsWith("http") }.orEmpty(),
+                        plot = info?.text("plot").orEmpty(),
+                        minutes = minutes,
+                    )
+                }
+            }
+            when (raw) {
+                is JSONObject -> raw.keys().forEach { add(raw.optJSONArray(it)) }
+                is JSONArray -> for (i in 0 until raw.length()) {
+                    when (val entry = raw.opt(i)) {
+                        is JSONArray -> add(entry)
+                        is JSONObject -> add(JSONArray().put(entry))
+                    }
+                }
+            }
+            return result
+        }
 
         /** El Proveedor entrega los episodios como objeto por temporada o como lista; se aceptan ambos. */
         fun parseEpisodes(raw: Any?, series: Content): TreeMap<Int, List<Content>> {

@@ -98,7 +98,7 @@ class CatalogSyncer(
                     gate.withPermit {
                         try {
                             val items = client.contents(kind, category.id).map {
-                                CatalogItemEntity(provider, kind, category.id, it.id, it.title, it.cover, it.extension, it.plot, it.episode)
+                                CatalogItemEntity(provider, kind, category.id, it.id, it.title, it.cover, it.extension, it.plot, it.episode, searchKey(it.title))
                             }
                             dao.replaceCategoryItems(provider, kind, category.id, items, run.generation)
                         } catch (e: CancellationException) {

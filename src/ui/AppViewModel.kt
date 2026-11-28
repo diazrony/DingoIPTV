@@ -22,6 +22,19 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import androidx.paging.PagingData
+import com.dingoiptv.tv.data.ContentDetails
+import com.dingoiptv.tv.data.EpisodeExtra
+import com.dingoiptv.tv.data.SeriesInfo
+import com.dingoiptv.tv.data.catalog.CATALOG_KINDS
+import com.dingoiptv.tv.data.catalog.searchTerm
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -33,6 +46,7 @@ sealed interface Screen {
     data object CreateProfile : Screen
     data object Catalog : Screen
     data object Profiles : Screen
+    data object Search : Screen
     data class Detail(val content: Content) : Screen
     data class Player(val content: Content, val startMs: Long) : Screen
 }
@@ -49,6 +63,7 @@ sealed interface EpisodesState {
     data class Failed(val message: String) : EpisodesState
 }
 
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class AppViewModel(private val container: AppContainer, private val appContext: android.content.Context) : ViewModel() {
     private val repository = container.repository
     private val catalog = container.catalog
@@ -65,6 +80,47 @@ class AppViewModel(private val container: AppContainer, private val appContext: 
     private val _progress = MutableStateFlow<Progress?>(null)
     /** Dónde se quedó la persona en el contenido abierto, si se quedó. */
     val progress: StateFlow<Progress?> = _progress
+
+    private val _details = MutableStateFlow<ContentDetails?>(null)
+    /** Ficha del contenido abierto (sinopsis, reparto, nota…); null mientras llega o si el Proveedor no la da. */
+    val details: StateFlow<ContentDetails?> = _details
+
+    private val _extras = MutableStateFlow<Map<String, EpisodeExtra>>(emptyMap())
+    /** Imagen, sinopsis y duración de cada episodio de la Serie abierta. */
+    val extras: StateFlow<Map<String, EpisodeExtra>> = _extras
+
+    private val openSeries = MutableStateFlow<String?>(null)
+    /** Lo que la persona lleva visto de la Serie abierta. */
+    val seriesProgress: StateFlow<List<Progress>> = openSeries
+        .flatMapLatest { id -> if (id == null) flowOf(emptyList()) else repository.episodeProgress(id) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val seriesCache = HashMap<String, SeriesInfo>()
+    private val detailsCache = HashMap<String, ContentDetails>()
+
+    // ---- Búsqueda ----
+
+    val searchQuery = MutableStateFlow("")
+    val searchKind = MutableStateFlow<ContentKind?>(null)
+    private val searchTerms = searchQuery.debounce(250).map { searchTerm(it) }.distinctUntilChanged()
+
+    /** Primeros resultados de cada sección; null mientras no hay nada que buscar. */
+    val searchPreview: StateFlow<Map<ContentKind, List<Content>>?> = searchTerms.flatMapLatest { term ->
+        if (term.length < MIN_SEARCH) flowOf(null)
+        else combine(CATALOG_KINDS.map { kind -> catalog.searchPreview(kind, term).map { kind to it } }) { it.toMap() }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    val searchCounts: StateFlow<Map<ContentKind, Int>> = searchTerms.flatMapLatest { term ->
+        if (term.length < MIN_SEARCH) flowOf(emptyMap())
+        else combine(CATALOG_KINDS.map { kind -> catalog.searchCount(kind, term).map { kind to it } }) { it.toMap() }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
+    fun searchResults(kind: ContentKind): kotlinx.coroutines.flow.Flow<PagingData<Content>> =
+        searchTerms.flatMapLatest { term ->
+            if (term.length < MIN_SEARCH) flowOf(PagingData.empty()) else catalog.search(kind, term)
+        }
+
+    fun openSearch() { _screen.value = Screen.Search }
 
     private val _available = MutableStateFlow(true)
     /** Falso si el contenido abierto ya no está en el Catálogo del Proveedor. */
@@ -89,6 +145,8 @@ class AppViewModel(private val container: AppContainer, private val appContext: 
 
     private var account: ProviderAccount? = null
     private var currentDetail: Content? = null
+    /** Desde dónde se abrió el detalle: al volver se regresa ahí (Catálogo o Búsqueda). */
+    private var detailOrigin: Screen = Screen.Catalog
 
     /** Avance real de la descarga de cada sección del Catálogo. */
     val sections: StateFlow<Map<ContentKind, SectionProgress>> =
@@ -181,22 +239,57 @@ class AppViewModel(private val container: AppContainer, private val appContext: 
     fun refresh() = CatalogSyncWorker.enqueue(appContext, force = true)
 
     fun open(content: Content) {
+        val from = _screen.value
+        if (from is Screen.Catalog || from is Screen.Search) detailOrigin = from
         currentDetail = content
         _progress.value = null
         _available.value = true
+        _details.value = detailsCache[content.key] ?: seriesCache[content.key]?.details
+        _extras.value = seriesCache[content.key]?.extras.orEmpty()
+        openSeries.value = if (content.kind == ContentKind.SERIES) content.id else null
         viewModelScope.launch { _available.value = catalog.isAvailable(content) }
         _episodes.value = EpisodesState.Loading
         _screen.value = Screen.Detail(content)
         viewModelScope.launch { _progress.value = repository.progressOf(content) }
-        if (content.kind == ContentKind.SERIES) loadEpisodes(content)
+        when (content.kind) {
+            ContentKind.SERIES -> loadEpisodes(content)
+            ContentKind.MOVIE -> loadMovieDetails(content)
+            else -> Unit
+        }
+    }
+
+    private fun loadMovieDetails(movie: Content) {
+        if (detailsCache.containsKey(movie.key)) return
+        val client = account?.let { XtreamClient(it) } ?: return
+        viewModelScope.launch {
+            try {
+                val loaded = client.movieDetails(movie)
+                detailsCache[movie.key] = loaded
+                if (currentDetail?.key == movie.key) _details.value = loaded
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // La ficha es un extra: sin ella el detalle sigue funcionando con lo que ya tiene el Catálogo.
+            }
+        }
     }
 
     fun loadEpisodes(series: Content) {
         val client = account?.let { XtreamClient(it) } ?: return
+        seriesCache[series.key]?.let { cached ->
+            _episodes.value = EpisodesState.Ready(cached.seasons)
+            return
+        }
         _episodes.value = EpisodesState.Loading
         viewModelScope.launch {
             _episodes.value = try {
-                EpisodesState.Ready(client.episodes(series))
+                val info = client.seriesInfo(series)
+                seriesCache[series.key] = info
+                if (currentDetail?.key == series.key) {
+                    _details.value = info.details
+                    _extras.value = info.extras
+                }
+                EpisodesState.Ready(info.seasons)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ProviderException) {
@@ -284,10 +377,14 @@ class AppViewModel(private val container: AppContainer, private val appContext: 
             is Screen.Player -> currentDetail?.let { open(it) } ?: run { _screen.value = Screen.Catalog }
             is Screen.Detail -> {
                 currentDetail = null
-                _screen.value = Screen.Catalog
+                _screen.value = detailOrigin
             }
-            Screen.Profiles -> _screen.value = Screen.Catalog
+            Screen.Profiles, Screen.Search -> _screen.value = Screen.Catalog
             else -> Unit
         }
+    }
+
+    private companion object {
+        const val MIN_SEARCH = 2
     }
 }

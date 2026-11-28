@@ -56,6 +56,25 @@ class CatalogRepository(private val database: DingoDatabase, private val status:
         }.flow.map { page -> page.map { it.toContent() } }
     }
 
+    /** Primeros resultados de una sección para [term] (ya normalizado con [searchTerm]). */
+    fun searchPreview(kind: ContentKind, term: String, limit: Int = PREVIEW_LIMIT): Flow<List<Content>> =
+        providerId.flatMapLatest { provider ->
+            if (provider == null) flowOf(emptyList())
+            else dao.observeSearch(provider, kind, term, limit).map { rows -> rows.map { it.toContent() } }
+        }
+
+    fun searchCount(kind: ContentKind, term: String): Flow<Int> = providerId.flatMapLatest { provider ->
+        if (provider == null) flowOf(0) else dao.observeSearchCount(provider, kind, term)
+    }
+
+    /** Todos los resultados de una sección, por páginas. */
+    fun search(kind: ContentKind, term: String): Flow<PagingData<Content>> = providerId.flatMapLatest { provider ->
+        if (provider == null) return@flatMapLatest flowOf(PagingData.empty())
+        Pager(PagingConfig(pageSize = 60, prefetchDistance = 40, enablePlaceholders = false)) {
+            dao.search(provider, kind, term)
+        }.flow.map { page -> page.map { it.toContent() } }
+    }
+
     /** Avance real de cada sección: categorías listas, contenido y últimas imágenes recibidas. */
     fun progress(): Flow<Map<ContentKind, SectionProgress>> = providerId.flatMapLatest { provider ->
         if (provider == null) return@flatMapLatest flowOf(CATALOG_KINDS.associateWith { SectionProgress(it) })
@@ -100,5 +119,6 @@ class CatalogRepository(private val database: DingoDatabase, private val status:
 
     companion object {
         const val COVER_PREVIEW = 14
+        const val PREVIEW_LIMIT = 24
     }
 }

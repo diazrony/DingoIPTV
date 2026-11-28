@@ -28,3 +28,26 @@ data class Content(
 data class Program(val title: String, val startMillis: Long, val endMillis: Long, val description: String = "")
 
 data class Category(val id: String, val name: String)
+
+/** Ficha de una Película o Serie tal como la da el Proveedor; todo es opcional. */
+data class ContentDetails(
+    val plot: String = "",
+    val genre: String = "",
+    val year: String = "",
+    val rating: Double? = null,
+    val duration: String = "",
+    val cast: String = "",
+    val director: String = "",
+    val country: String = "",
+    val backdrop: String = "",
+)
+
+/** Lo que el Proveedor cuenta de un Episodio: imagen, sinopsis y duración. */
+data class EpisodeExtra(val thumb: String = "", val plot: String = "", val minutes: Int = 0)
+
+/** Una Serie completa: su ficha, sus temporadas y los datos de cada episodio. */
+data class SeriesInfo(
+    val details: ContentDetails,
+    val seasons: java.util.TreeMap<Int, List<Content>>,
+    val extras: Map<String, EpisodeExtra>,
+)

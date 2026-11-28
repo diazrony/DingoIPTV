@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 /*
@@ -140,3 +142,37 @@ fun Card(
         }
     }
 }
+
+/** Botón redondo con un icono: 48 dp, cómodo para el dedo y con foco visible para el control remoto. */
+@Composable
+fun IconButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    colors: DingoColors = quietButtonColors(),
+    active: Boolean = false,
+) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val pressed by source.collectIsPressedAsState()
+    val container = when {
+        pressed -> colors.pressedContainer
+        focused -> colors.focusedContainer
+        else -> colors.container
+    }
+    val tint = if (focused || pressed) colors.focusedContent else if (active) Desierto.Ocre else colors.content
+    Surface(
+        onClick = onClick, interactionSource = source, shape = androidx.compose.foundation.shape.CircleShape,
+        color = container, contentColor = tint,
+        border = if (focused) BorderStroke(3.dp, Desierto.Ocre) else null,
+        modifier = modifier.androidx_semantics(description).defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+    ) {
+        androidx.compose.foundation.layout.Box(Modifier.padding(12.dp), contentAlignment = Alignment.Center) {
+            Glyph(icon, tint = tint)
+        }
+    }
+}
+
+private fun Modifier.androidx_semantics(description: String): Modifier =
+    this.then(Modifier.semantics { contentDescription = description })

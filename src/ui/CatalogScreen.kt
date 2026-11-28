@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -76,7 +77,13 @@ fun CatalogScreen(vm: AppViewModel) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("dingo iptv", style = MaterialTheme.typography.titleLarge, color = Desierto.Ocre, modifier = Modifier.weight(1f))
-                Button(onClick = vm::openProfiles, colors = quietButtonColors()) { Text(activeName.ifEmpty { "Perfil" }, maxLines = 1) }
+                IconButton(Glyph.Search, "Buscar", vm::openSearch)
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = vm::openProfiles, colors = quietButtonColors()) {
+                    Glyph(Glyph.Person, size = 20.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(activeName.ifEmpty { "Perfil" }, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 110.dp))
+                }
             }
             Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
                 DownloadStrip(sections, vm::retry)
@@ -84,15 +91,17 @@ fun CatalogScreen(vm: AppViewModel) {
                 CatalogBody(vm, tab, categoryId, sections, compact = true)
             }
             Row(Modifier.fillMaxWidth().background(Desierto.Superficie)) {
+                val icons = listOf(Glyph.Home, Glyph.Live, Glyph.Movie, Glyph.Series)
                 titles.forEachIndexed { index, title ->
-                    Box(
-                        Modifier.weight(1f).clickable { select(index) }.padding(vertical = 16.dp),
-                        contentAlignment = Alignment.Center,
+                    val tint = if (index == tab) Desierto.Ocre else Desierto.ArenaApagada
+                    Column(
+                        Modifier.weight(1f).clickable { select(index) }.padding(top = 10.dp, bottom = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
+                        Glyph(icons[index], tint = tint)
                         Text(
-                            title, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            color = if (index == tab) Desierto.Ocre else Desierto.ArenaApagada,
-                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
+                            title, maxLines = 1, overflow = TextOverflow.Ellipsis, color = tint,
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
                         )
                     }
                 }
@@ -111,8 +120,17 @@ fun CatalogScreen(vm: AppViewModel) {
                     ) { Text(title) }
                 }
                 Spacer(Modifier.weight(1f))
-                Button(onClick = vm::openProfiles, colors = quietButtonColors()) { Text(activeName.ifEmpty { "Perfil" }, maxLines = 1) }
-                Button(onClick = vm::refresh, colors = quietButtonColors()) { Text("Actualizar catálogo") }
+                Button(onClick = vm::openSearch, colors = quietButtonColors()) {
+                    Glyph(Glyph.Search, size = 20.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Buscar")
+                }
+                Button(onClick = vm::openProfiles, colors = quietButtonColors()) {
+                    Glyph(Glyph.Person, size = 20.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(activeName.ifEmpty { "Perfil" }, maxLines = 1)
+                }
+                IconButton(Glyph.Refresh, "Actualizar catálogo", vm::refresh)
             }
             DownloadStrip(sections, vm::retry)
             Spacer(Modifier.height(14.dp))
@@ -247,7 +265,7 @@ private fun ContentGrid(vm: AppViewModel, kind: ContentKind, categoryId: String?
 }
 
 @Composable
-private fun ContentCard(content: Content, live: Boolean, onClick: () -> Unit) {
+internal fun ContentCard(content: Content, live: Boolean, onClick: () -> Unit) {
     Card(
         onClick = onClick, shape = CardDefaults.shape(CardShape), colors = dingoCardColors(),
         border = dingoCardBorder(), scale = CardDefaults.scale(focusedScale = 1.06f),

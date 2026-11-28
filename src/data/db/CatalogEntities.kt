@@ -1,5 +1,6 @@
 package com.dingoiptv.tv.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import com.dingoiptv.tv.data.ContentKind
@@ -31,6 +32,8 @@ data class CatalogItemEntity(
     val extension: String,
     val plot: String,
     val num: Int,
+    /** Nombre en minúsculas y sin acentos: así "pelicula" encuentra "Película". */
+    @ColumnInfo(defaultValue = "''") val searchKey: String = "",
 )
 
 /**

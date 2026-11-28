@@ -61,6 +61,7 @@ fun DingoTheme(content: @Composable () -> Unit) {
         // En TV el texto fuera de un Surface sale negro por defecto: aquí se fija el color de la marca.
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.tv.material3.LocalContentColor provides Desierto.Arena,
+            androidx.compose.material3.LocalContentColor provides Desierto.Arena,
             content = content,
         )
     }

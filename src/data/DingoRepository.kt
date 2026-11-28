@@ -189,6 +189,11 @@ class DingoRepository(
         )
     }
 
+    /** Avance de cada episodio visto de una Serie. */
+    fun episodeProgress(seriesId: String): Flow<List<Progress>> = scoped { profile, provider ->
+        database.progress().observeSeries(profile, provider, seriesId).map { rows -> rows.map(::toProgress) }
+    }
+
     private fun toProgress(row: ProgressEntity) =
         Progress(row.content, row.positionMs, row.finished, row.updatedAt)
 

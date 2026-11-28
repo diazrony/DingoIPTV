@@ -35,7 +35,7 @@ internal fun whenLabel(millis: Long): String = android.text.format.DateFormat.fo
 private val EPISODE_TAG = Regex("T(\\d+) E(\\d+)")
 
 /** "T1 E3" si el título del episodio lo trae; si no, solo el número de episodio. */
-private fun episodeTag(content: Content): String =
+internal fun episodeTag(content: Content): String =
     EPISODE_TAG.find(content.title)?.let { "T${it.groupValues[1]} E${it.groupValues[2]}" } ?: "Episodio ${content.episode}"
 
 internal fun kindLabel(kind: ContentKind) = when (kind) {
@@ -139,7 +139,7 @@ private fun Shelf(title: String, emptyText: String, empty: Boolean, content: and
 }
 
 @Composable
-private fun ShelfCard(
+internal fun ShelfCard(
     title: String,
     subtitle: String,
     cover: String,

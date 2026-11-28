@@ -68,6 +68,9 @@ private class MemoryCatalogDao : CatalogDao {
     override fun observeCategories(provider: String, kind: ContentKind): Flow<List<CatalogCategoryEntity>> = error("no usado")
     override fun itemsOfCategory(provider: String, kind: ContentKind, category: String): PagingSource<Int, CatalogItemEntity> = error("no usado")
     override fun allItems(provider: String, kind: ContentKind): PagingSource<Int, CatalogItemEntity> = error("no usado")
+    override fun observeSearch(provider: String, kind: ContentKind, term: String, limit: Int): Flow<List<CatalogItemEntity>> = error("no usado")
+    override fun search(provider: String, kind: ContentKind, term: String): PagingSource<Int, CatalogItemEntity> = error("no usado")
+    override fun observeSearchCount(provider: String, kind: ContentKind, term: String): Flow<Int> = error("no usado")
     override fun observeCount(provider: String, kind: ContentKind): Flow<Int> = error("no usado")
     override fun observeCovers(provider: String, kind: ContentKind, limit: Int): Flow<List<String>> = error("no usado")
 }
