@@ -6,12 +6,15 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,7 +30,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.dingoiptv.tv.data.DingoRepository
@@ -42,13 +44,15 @@ fun ProfilePickerScreen(vm: AppViewModel) {
     val removing = removingFlag && profiles.size > 1
     var name by rememberSaveable { mutableStateOf("") }
     val focus = remember { FocusRequester() }
+    val compact = isCompact()
     LaunchedEffect(adding) { if (adding) runCatching { focus.requestFocus() } }
 
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
+            .padding(horizontal = if (compact) 24.dp else 48.dp, vertical = if (compact) 24.dp else 32.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 24.dp else 24.dp, Alignment.CenterVertically),
     ) {
-        Text("¿Quién va a ver?", style = MaterialTheme.typography.displaySmall)
+        Text("¿Quién va a ver?", style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.displaySmall)
         if (adding) {
             val create = { vm.addProfile(name); adding = false; name = "" }
             OutlinedTextField(
@@ -63,13 +67,20 @@ fun ProfilePickerScreen(vm: AppViewModel) {
                 Button(onClick = { adding = false }, colors = quietButtonColors()) { Text("Cancelar") }
             }
         } else {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-                items(profiles, key = { it.id }) { profile ->
-                    Button(
-                        onClick = { if (removing) vm.removeProfile(profile.id) else vm.chooseProfile(profile.id) },
-                        colors = if (!removing && profile.id == activeId) primaryButtonColors() else quietButtonColors(),
-                        modifier = Modifier.width(180.dp),
-                    ) { Text(if (removing) "Quitar ${profile.name}" else profile.name, maxLines = 1) }
+            val choose: @Composable (com.dingoiptv.tv.data.db.ProfileEntity, Modifier) -> Unit = { profile, modifier ->
+                Button(
+                    onClick = { if (removing) vm.removeProfile(profile.id) else vm.chooseProfile(profile.id) },
+                    colors = if (!removing && profile.id == activeId) primaryButtonColors() else quietButtonColors(),
+                    modifier = modifier,
+                ) { Text(if (removing) "Quitar ${profile.name}" else profile.name, maxLines = 1) }
+            }
+            if (compact) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    profiles.forEach { profile -> choose(profile, Modifier.fillMaxWidth()) }
+                }
+            } else {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+                    items(profiles, key = { it.id }) { profile -> choose(profile, Modifier.width(180.dp)) }
                 }
             }
             if (removing) {
@@ -78,13 +89,18 @@ fun ProfilePickerScreen(vm: AppViewModel) {
                     color = Desierto.Error, style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            val manage: @Composable () -> Unit = {
                 Button(onClick = { adding = true }, colors = quietButtonColors()) { Text("Agregar perfil") }
                 if (profiles.size > 1) {
                     Button(onClick = { removingFlag = !removingFlag }, colors = quietButtonColors()) {
                         Text(if (removing) "Listo" else "Quitar perfil")
                     }
                 }
+            }
+            if (compact) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { manage() }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { manage() }
             }
         }
     }

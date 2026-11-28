@@ -32,9 +32,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Button
-import androidx.tv.material3.Card
-import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
@@ -66,9 +63,10 @@ fun DetailScreen(vm: AppViewModel, content: Content) {
     var season by remember { mutableIntStateOf(0) }
     LaunchedEffect(content.key) { runCatching { first.requestFocus() } }
 
-    Row(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 28.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+    val compact = isCompact()
+    val posterBox: @Composable () -> Unit = {
         Box(
-            Modifier.width(if (content.kind == ContentKind.LIVE) 280.dp else 190.dp).aspectRatio(if (content.kind == ContentKind.LIVE) 16f / 9f else 2f / 3f)
+            (if (compact) Modifier.fillMaxWidth(if (content.kind == ContentKind.LIVE) 0.8f else 0.5f) else Modifier.width(if (content.kind == ContentKind.LIVE) 280.dp else 190.dp)).aspectRatio(if (content.kind == ContentKind.LIVE) 16f / 9f else 2f / 3f)
                 .clip(RoundedCornerShape(16.dp)).background(if (content.kind == ContentKind.LIVE) Desierto.Arena else Desierto.Elevado),
         ) {
             if (content.cover.isNotEmpty()) {
@@ -79,7 +77,8 @@ fun DetailScreen(vm: AppViewModel, content: Content) {
                 )
             }
         }
-        LazyColumn(Modifier.weight(1f).fillMaxSize(), state = rememberLazyListState(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    }
+    val body: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
@@ -90,7 +89,7 @@ fun DetailScreen(vm: AppViewModel, content: Content) {
                         },
                         color = Desierto.Ocre, style = MaterialTheme.typography.labelLarge,
                     )
-                    Text(content.title, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(content.title, style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (content.plot.isNotBlank()) {
                         Text(content.plot, color = Desierto.ArenaApagada, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     }
@@ -101,7 +100,8 @@ fun DetailScreen(vm: AppViewModel, content: Content) {
                             color = Desierto.Error, style = MaterialTheme.typography.bodyMedium,
                         )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    @OptIn(ExperimentalLayoutApi::class)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         val resumeAt = saved?.takeIf { !it.finished && it.positionMs > 0 }?.positionMs
                         if (content.kind != ContentKind.SERIES) {
                             Button(
@@ -164,7 +164,8 @@ fun DetailScreen(vm: AppViewModel, content: Content) {
                         } else {
                             val current = numbers[season.coerceIn(0, numbers.lastIndex)]
                             item {
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                @OptIn(ExperimentalLayoutApi::class)
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     numbers.forEachIndexed { index, number ->
                                         Button(
                                             onClick = { season = index },
@@ -189,6 +190,19 @@ fun DetailScreen(vm: AppViewModel, content: Content) {
                     }
                 }
             }
+    }
+    if (compact) {
+        LazyColumn(
+            Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { posterBox() } }
+            body()
+        }
+    } else {
+        Row(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 28.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+            posterBox()
+            LazyColumn(Modifier.weight(1f).fillMaxSize(), state = rememberLazyListState(), verticalArrangement = Arrangement.spacedBy(16.dp)) { body() }
         }
     }
 }

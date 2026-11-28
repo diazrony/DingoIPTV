@@ -1,6 +1,5 @@
 package com.dingoiptv.tv.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -10,9 +9,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Border
-import androidx.tv.material3.ButtonDefaults
-import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Typography
 import androidx.tv.material3.darkColorScheme
@@ -74,35 +70,35 @@ val CardShape = RoundedCornerShape(14.dp)
 
 /** Foco siempre visible: borde ocre y un poco de escala. */
 @Composable
-fun dingoCardColors() = CardDefaults.colors(
-    containerColor = Desierto.Cafe,
-    contentColor = Desierto.Arena,
-    focusedContainerColor = Desierto.Elevado,
-    focusedContentColor = Desierto.Arena,
-    pressedContainerColor = Desierto.OcreOscuro,
+fun dingoCardColors() = DingoColors(
+    container = Desierto.Cafe,
+    content = Desierto.Arena,
+    focusedContainer = Desierto.Elevado,
+    focusedContent = Desierto.Arena,
+    pressedContainer = Desierto.OcreOscuro,
 )
 
 @Composable
-fun dingoCardBorder() = CardDefaults.border(
-    focusedBorder = Border(BorderStroke(3.dp, Desierto.Ocre), shape = CardShape),
+fun dingoCardBorder() = Border(3.dp, Desierto.Ocre)
+
+@Composable
+fun primaryButtonColors() = DingoColors(
+    container = Desierto.Ocre,
+    content = Desierto.Fondo,
+    focusedContainer = Desierto.Arena,
+    focusedContent = Desierto.Fondo,
+    pressedContainer = Desierto.OcreOscuro,
+    disabledContainer = Desierto.Cafe,
+    disabledContent = Desierto.ArenaApagada,
 )
 
 @Composable
-fun primaryButtonColors() = ButtonDefaults.colors(
-    containerColor = Desierto.Ocre,
-    contentColor = Desierto.Fondo,
-    focusedContainerColor = Desierto.Arena,
-    focusedContentColor = Desierto.Fondo,
-    pressedContainerColor = Desierto.OcreOscuro,
-    disabledContainerColor = Desierto.Cafe,
-    disabledContentColor = Desierto.ArenaApagada,
-)
-
-@Composable
-fun quietButtonColors() = ButtonDefaults.colors(
-    containerColor = Desierto.Cafe,
-    contentColor = Desierto.Arena,
-    focusedContainerColor = Desierto.Arena,
-    focusedContentColor = Desierto.Fondo,
-    pressedContainerColor = Desierto.OcreOscuro,
+fun quietButtonColors() = DingoColors(
+    container = Desierto.Cafe,
+    content = Desierto.Arena,
+    focusedContainer = Desierto.Arena,
+    focusedContent = Desierto.Fondo,
+    pressedContainer = Desierto.OcreOscuro,
+    disabledContainer = Desierto.Cafe,
+    disabledContent = Desierto.ArenaApagada,
 )

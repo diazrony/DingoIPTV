@@ -22,8 +22,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Card
-import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
@@ -68,8 +66,9 @@ fun HomeScreen(vm: AppViewModel) {
     val planned by vm.planned.collectAsState()
     val favorites by vm.favorites.collectAsState()
     val now = System.currentTimeMillis()
+    val compact = isCompact()
 
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(if (compact) 28.dp else 22.dp)) {
         item {
             Shelf("Últimos vistos", "Aquí aparecerá lo que veas.", recent.orEmpty().isEmpty()) {
                 items(recent.orEmpty(), key = { it.content.key }) { entry ->
@@ -107,6 +106,9 @@ fun HomeScreen(vm: AppViewModel) {
                 items(favorites, key = { it.content.key }) { saved -> SavedCard(saved) { vm.openSaved(saved) } }
             }
         }
+        if (compact) item {
+            Button(onClick = vm::refresh, colors = quietButtonColors(), modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) { Text("Actualizar catálogo") }
+        }
     }
 }
 
@@ -123,9 +125,9 @@ private fun SavedCard(saved: SavedItem, onClick: () -> Unit) {
 @Composable
 private fun Shelf(title: String, emptyText: String, empty: Boolean, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 4.dp))
         if (empty) {
-            Text(emptyText, color = Desierto.ArenaApagada, style = MaterialTheme.typography.bodyMedium)
+            Text(emptyText, color = Desierto.ArenaApagada, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 4.dp))
         } else {
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -149,7 +151,7 @@ private fun ShelfCard(
     Card(
         onClick = onClick, shape = CardDefaults.shape(CardShape), colors = dingoCardColors(),
         border = dingoCardBorder(), scale = CardDefaults.scale(focusedScale = 1.06f),
-        modifier = Modifier.width(if (live) 190.dp else 140.dp),
+        modifier = Modifier.width(if (isCompact()) (if (live) 160.dp else 120.dp) else if (live) 190.dp else 140.dp),
     ) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(if (live) 16f / 9f else 2f / 3f)
@@ -165,7 +167,7 @@ private fun ShelfCard(
             }
             if (problem) Box(Modifier.fillMaxSize().background(Color(0x99000000)))
         }
-        Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp).height(82.dp)) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp).height(if (isCompact()) 64.dp else 82.dp)) {
             Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
             Text(
                 subtitle, maxLines = 3, overflow = TextOverflow.Ellipsis,

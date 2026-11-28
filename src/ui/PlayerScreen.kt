@@ -30,7 +30,6 @@ import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
-import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.dingoiptv.tv.data.Content
@@ -55,6 +54,12 @@ fun PlayerScreen(vm: AppViewModel, content: Content, startMs: Long) {
             .build()
     }
     var attempt by remember { mutableIntStateOf(0) }
+    // El video se ve acostado; al salir, la app vuelve a girar libremente.
+    DisposableEffect(Unit) {
+        val activity = context as? android.app.Activity
+        activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        onDispose { activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+    }
     var status by remember { mutableStateOf<String?>("Conectando con el proveedor…") }
     var failure by remember { mutableStateOf<String?>(null) }
     val live = content.kind == ContentKind.LIVE
@@ -135,7 +140,7 @@ fun PlayerScreen(vm: AppViewModel, content: Content, startMs: Long) {
         status?.let {
             Text(
                 it, style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.align(Alignment.BottomStart).padding(40.dp).background(Color(0xCC1E120A)).padding(16.dp),
+                modifier = Modifier.align(Alignment.BottomStart).padding(if (isCompact()) 16.dp else 40.dp).background(Color(0xCC1E120A)).padding(16.dp),
             )
         }
         failure?.let { message ->

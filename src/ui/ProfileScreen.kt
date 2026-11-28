@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,7 +39,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
@@ -69,8 +69,8 @@ fun ProfileScreen(sections: Map<ContentKind, SectionProgress>, onContinue: (Stri
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
 
-    Row(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 32.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 40.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    val compact = isCompact()
+    val form: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
             Text("¿Quién va a ver?", style = MaterialTheme.typography.displaySmall)
             Text(
                 "Crea tu perfil. Tus favoritos y lo que vas viendo se guardan aparte para cada persona.",
@@ -88,19 +88,31 @@ fun ProfileScreen(sections: Map<ContentKind, SectionProgress>, onContinue: (Stri
                 "Puedes continuar ya: tu catálogo sigue descargándose y aparece solo.",
                 style = MaterialTheme.typography.bodyMedium, color = Desierto.ArenaApagada,
             )
+    }
+    if (compact) {
+        Column(
+            Modifier.fillMaxSize().imePadding().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            form()
+            PreparingPanel(sections, onRetry, Modifier.fillMaxWidth(), scrollable = false)
         }
-        PreparingPanel(sections, onRetry, Modifier.width(460.dp))
+    } else {
+        Row(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 40.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) { form() }
+            PreparingPanel(sections, onRetry, Modifier.width(460.dp))
+        }
     }
 }
 
 /** "Preparando tu TV": una fila por sección, con avance real, contador y las imágenes que van llegando. */
 @Composable
-fun PreparingPanel(sections: Map<ContentKind, SectionProgress>, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun PreparingPanel(sections: Map<ContentKind, SectionProgress>, onRetry: () -> Unit, modifier: Modifier = Modifier, scrollable: Boolean = true) {
     Column(
         modifier
             .clip(RoundedCornerShape(20.dp))
             .background(Desierto.Superficie)
-            .verticalScroll(androidx.compose.foundation.rememberScrollState())
+            .then(if (scrollable) Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier)
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {

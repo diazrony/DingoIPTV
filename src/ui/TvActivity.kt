@@ -8,6 +8,9 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -43,6 +46,7 @@ private fun DingoRoot(vm: AppViewModel) {
 
     Box(Modifier.fillMaxSize().background(Desierto.Fondo)) {
         Crossfade(targetState = screen, animationSpec = tween(250), label = "pantalla") { current ->
+            Box(Modifier.fillMaxSize().then(if (current is Screen.Player) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing))) {
             when (current) {
                 Screen.Starting -> Unit
                 Screen.Connect -> ConnectScreen(connect, vm::connect)
@@ -51,6 +55,7 @@ private fun DingoRoot(vm: AppViewModel) {
                 Screen.Profiles -> ProfilePickerScreen(vm)
                 is Screen.Detail -> DetailScreen(vm, current.content)
                 is Screen.Player -> PlayerScreen(vm, current.content, current.startMs)
+            }
             }
         }
     }

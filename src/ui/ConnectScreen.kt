@@ -38,7 +38,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.dingoiptv.tv.R
@@ -80,7 +79,7 @@ fun ConnectScreen(state: ConnectState, onConnect: (server: String, user: String,
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val compact = maxHeight < 500.dp || maxWidth < 600.dp
     Row(
-        Modifier.fillMaxSize().imePadding().padding(horizontal = if (compact) 20.dp else 48.dp, vertical = if (compact) 12.dp else 32.dp),
+        Modifier.fillMaxSize().imePadding().padding(horizontal = if (compact) 24.dp else 48.dp, vertical = if (compact) 16.dp else 32.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (!compact) Column(Modifier.weight(1f).padding(end = 40.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -99,9 +98,16 @@ fun ConnectScreen(state: ConnectState, onConnect: (server: String, user: String,
         }
         Column(
             (if (compact) Modifier.weight(1f) else Modifier.width(470.dp)).fillMaxSize().verticalScroll(scroll),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 16.dp else 12.dp),
         ) {
-            if (compact) Text("Conecta tu proveedor", style = MaterialTheme.typography.titleLarge)
+            if (compact) {
+                Image(painterResource(R.drawable.dingo_logo), contentDescription = "Dingo IPTV", modifier = Modifier.size(72.dp))
+                Text("Conecta tu proveedor", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "Escribe los datos que te dio tu proveedor de IPTV. Todo se queda en tu dispositivo y tu contraseña se guarda cifrada.",
+                    style = MaterialTheme.typography.bodyMedium, color = Desierto.ArenaApagada,
+                )
+            }
             OutlinedTextField(
                 value = server, onValueChange = { server = it },
                 label = { androidx.compose.material3.Text("Servidor HTTPS (con puerto, si aplica)") },
@@ -135,14 +141,25 @@ fun ConnectScreen(state: ConnectState, onConnect: (server: String, user: String,
                 }
                 ConnectState.Idle -> Unit
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            val toggle: @Composable () -> Unit = {
                 Button(onClick = { showPassword = !showPassword }, colors = quietButtonColors()) {
                     Text(if (showPassword) "Ocultar contraseña" else "Mostrar contraseña")
                 }
-                Button(
-                    onClick = submit, enabled = !testing, colors = primaryButtonColors(),
-                    modifier = Modifier.weight(1f),
-                ) { Text(if (testing) "Probando conexión…" else "Probar y continuar") }
+            }
+            val go: @Composable (Modifier) -> Unit = { modifier ->
+                Button(onClick = submit, enabled = !testing, colors = primaryButtonColors(), modifier = modifier) {
+                    Text(if (testing) "Probando conexión…" else "Probar y continuar")
+                }
+            }
+            if (compact) {
+                go(Modifier.fillMaxWidth())
+                toggle()
+                Spacer(Modifier.height(24.dp))
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    toggle()
+                    go(Modifier.weight(1f))
+                }
             }
         }
     }
