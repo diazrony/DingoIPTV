@@ -25,7 +25,10 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
@@ -41,7 +44,16 @@ import kotlinx.coroutines.delay
 @Composable
 fun PlayerScreen(vm: AppViewModel, content: Content, startMs: Long) {
     val context = LocalContext.current
-    val player = remember { ExoPlayer.Builder(context).build() }
+    val player = remember {
+        // Películas y episodios suelen redirigir de HTTPS a un servidor de video en HTTP: sin esto ExoPlayer lo rechaza.
+        val http = DefaultHttpDataSource.Factory()
+            .setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(10_000)
+            .setReadTimeoutMs(20_000)
+        ExoPlayer.Builder(context)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(context).setDataSourceFactory(http))
+            .build()
+    }
     var attempt by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf<String?>("Conectando con el proveedor…") }
     var failure by remember { mutableStateOf<String?>(null) }
@@ -59,7 +71,7 @@ fun PlayerScreen(vm: AppViewModel, content: Content, startMs: Long) {
 
             override fun onPlayerError(error: PlaybackException) {
                 status = null
-                failure = "La señal del proveedor falló (${error.errorCodeName}). Puedes reintentar o volver."
+                failure = playbackMessage(error)
             }
         }
         player.addListener(listener)
@@ -138,5 +150,20 @@ fun PlayerScreen(vm: AppViewModel, content: Content, startMs: Long) {
                 }
             }
         }
+    }
+}
+
+/** Explica en lenguaje claro qué pasó con la señal, sin códigos internos. */
+private fun playbackMessage(error: PlaybackException): String {
+    val http = generateSequence(error.cause) { it.cause }.filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()
+    return when {
+        http != null -> "El servidor de video del proveedor respondió con HTTP ${http.responseCode}. Puedes reintentar o volver."
+        error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+            error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ->
+            "No se pudo conectar con el servidor de video. Revisa tu conexión o consulta al proveedor."
+        error.errorCode == PlaybackException.ERROR_CODE_DECODING_FAILED ||
+            error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED ->
+            "Este video llegó dañado o en un formato que la TV no puede reproducir."
+        else -> "La señal del proveedor falló (${error.errorCodeName}). Puedes reintentar o volver."
     }
 }

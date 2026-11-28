@@ -57,9 +57,9 @@ fun DetailScreen(vm: AppViewModel, content: Content) {
     var season by remember { mutableIntStateOf(0) }
     LaunchedEffect(content.key) { runCatching { first.requestFocus() } }
 
-    Row(Modifier.fillMaxSize().padding(horizontal = 64.dp, vertical = 40.dp), horizontalArrangement = Arrangement.spacedBy(40.dp)) {
+    Row(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 28.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
         Box(
-            Modifier.width(300.dp).aspectRatio(if (content.kind == ContentKind.LIVE) 16f / 9f else 2f / 3f)
+            Modifier.width(if (content.kind == ContentKind.LIVE) 280.dp else 190.dp).aspectRatio(if (content.kind == ContentKind.LIVE) 16f / 9f else 2f / 3f)
                 .clip(RoundedCornerShape(16.dp)).background(if (content.kind == ContentKind.LIVE) Desierto.Arena else Desierto.Elevado),
         ) {
             if (content.cover.isNotEmpty()) {
@@ -81,9 +81,9 @@ fun DetailScreen(vm: AppViewModel, content: Content) {
                         },
                         color = Desierto.Ocre, style = MaterialTheme.typography.labelLarge,
                     )
-                    Text(content.title, style = MaterialTheme.typography.headlineMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Text(content.title, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (content.plot.isNotBlank()) {
-                        Text(content.plot, color = Desierto.ArenaApagada, style = MaterialTheme.typography.bodyLarge, maxLines = 5, overflow = TextOverflow.Ellipsis)
+                        Text(content.plot, color = Desierto.ArenaApagada, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     }
                     if (saved?.finished == true) Text("Visto", color = Desierto.Dorado, style = MaterialTheme.typography.bodyLarge)
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
