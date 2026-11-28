@@ -39,7 +39,7 @@ private fun DingoRoot(vm: AppViewModel) {
     val screen by vm.screen.collectAsState()
     val sections by vm.sections.collectAsState()
     val connect by vm.connect.collectAsState()
-    BackHandler(enabled = screen is Screen.Detail || screen is Screen.Player) { vm.back() }
+    BackHandler(enabled = screen is Screen.Detail || screen is Screen.Player || screen is Screen.Profiles) { vm.back() }
 
     Box(Modifier.fillMaxSize().background(Desierto.Fondo)) {
         Crossfade(targetState = screen, animationSpec = tween(250), label = "pantalla") { current ->
@@ -48,6 +48,7 @@ private fun DingoRoot(vm: AppViewModel) {
                 Screen.Connect -> ConnectScreen(connect, vm::connect)
                 Screen.CreateProfile -> ProfileScreen(sections, vm::createProfile, vm::retry)
                 Screen.Catalog -> CatalogScreen(vm)
+                Screen.Profiles -> ProfilePickerScreen(vm)
                 is Screen.Detail -> DetailScreen(vm, current.content)
                 is Screen.Player -> PlayerScreen(vm, current.content, current.startMs)
             }

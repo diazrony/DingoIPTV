@@ -78,6 +78,10 @@ fun CatalogScreen(vm: AppViewModel) {
                 ) { Text(title) }
             }
             Spacer(Modifier.weight(1f))
+            val profiles by vm.profiles.collectAsState()
+            val activeId by vm.activeProfile.collectAsState()
+            val activeName = profiles.firstOrNull { it.id == activeId }?.name ?: profiles.firstOrNull()?.name.orEmpty()
+            Button(onClick = vm::openProfiles, colors = quietButtonColors()) { Text(activeName.ifEmpty { "Perfil" }, maxLines = 1) }
             Button(onClick = vm::refresh, colors = quietButtonColors()) { Text("Actualizar catálogo") }
         }
         DownloadStrip(sections, vm::retry)

@@ -12,6 +12,7 @@ import com.dingoiptv.tv.data.Progress
 import com.dingoiptv.tv.data.SavedItem
 import com.dingoiptv.tv.data.Shelf
 import com.dingoiptv.tv.data.ProviderAccount
+import com.dingoiptv.tv.data.db.ProfileEntity
 import com.dingoiptv.tv.data.ProviderException
 import com.dingoiptv.tv.data.XtreamClient
 import com.dingoiptv.tv.data.catalog.SectionProgress
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -30,6 +32,7 @@ sealed interface Screen {
     data object Connect : Screen
     data object CreateProfile : Screen
     data object Catalog : Screen
+    data object Profiles : Screen
     data class Detail(val content: Content) : Screen
     data class Player(val content: Content, val startMs: Long) : Screen
 }
@@ -76,6 +79,10 @@ class AppViewModel(private val container: AppContainer, private val appContext: 
     val planned: StateFlow<List<SavedItem>> =
         repository.saved(Shelf.PLANNED).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    val profiles: StateFlow<List<ProfileEntity>> =
+        repository.profiles.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val activeProfile: StateFlow<String?> = repository.activeProfile
+
     /** Pestaña del Catálogo (0 = Inicio, 1..3 = secciones; -1 = sin decidir) y categoría elegida: se conservan al volver de un detalle. */
     var catalogTab by androidx.compose.runtime.mutableIntStateOf(-1)
     var catalogCategory by androidx.compose.runtime.mutableStateOf<String?>(null)
@@ -94,6 +101,8 @@ class AppViewModel(private val container: AppContainer, private val appContext: 
             _screen.value = when {
                 account == null -> Screen.Connect
                 profile == null -> Screen.CreateProfile
+                // Cada persona su espacio: con más de un Perfil se pregunta quién va a ver.
+                repository.profiles.first().size > 1 -> Screen.Profiles
                 else -> Screen.Catalog
             }
             // Siempre se pide: si el Catálogo está al día no hace nada; si quedó a medias, continúa.
@@ -137,6 +146,28 @@ class AppViewModel(private val container: AppContainer, private val appContext: 
             repository.addProfile(name.ifBlank { com.dingoiptv.tv.data.DingoRepository.DEFAULT_PROFILE_NAME })
             _screen.value = Screen.Catalog
         }
+    }
+
+    fun openProfiles() { _screen.value = Screen.Profiles }
+
+    /** Cambia de Perfil: favoritos y últimos vistos pasan a ser los de esa persona. */
+    fun chooseProfile(id: String) {
+        repository.select(id)
+        catalogTab = -1
+        catalogCategory = null
+        _screen.value = Screen.Catalog
+    }
+
+    /** Crea un Perfil adicional y entra con él. */
+    fun addProfile(name: String) {
+        viewModelScope.launch {
+            val id = repository.addProfile(name.ifBlank { com.dingoiptv.tv.data.DingoRepository.DEFAULT_PROFILE_NAME })
+            chooseProfile(id)
+        }
+    }
+
+    fun removeProfile(id: String) {
+        viewModelScope.launch { repository.removeProfile(id) }
     }
 
     // ---- Catálogo ----
@@ -255,6 +286,7 @@ class AppViewModel(private val container: AppContainer, private val appContext: 
                 currentDetail = null
                 _screen.value = Screen.Catalog
             }
+            Screen.Profiles -> _screen.value = Screen.Catalog
             else -> Unit
         }
     }
