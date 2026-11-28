@@ -1,0 +1,21 @@
+Dingo IPTV
+Copyright 2026 Los contribuidores de Dingo IPTV
+
+Este producto incluye software desarrollado por los contribuidores de Dingo IPTV
+(https://github.com/diazrony/dingo-iptv) y se distribuye bajo la licencia Apache 2.0
+(ver el archivo LICENSE).
+
+Origen
+------
+Dingo IPTV nació a partir de «Rabbit IPTV» (@edducuevas2106). El archivo
+src/MainActivity.java conserva código heredado de esa versión inicial y se
+retirará cuando termine la migración a Kotlin (docs/adr/0002-migrar-a-kotlin-y-compose.md).
+
+Marca
+-----
+El nombre «Dingo IPTV» y el logotipo no están cubiertos por la licencia Apache 2.0.
+Ver brand/LICENSE.md.
+
+Componentes de terceros
+-----------------------
+Ver THIRD_PARTY_NOTICES.md para la lista de dependencias y sus licencias.
