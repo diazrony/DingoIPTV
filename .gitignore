@@ -23,3 +23,6 @@ captures/
 # Datos de pruebas con un Proveedor real: nunca al repositorio
 *.secrets.properties
 proveedor-pruebas.*
+
+# Volcados de memoria de Gradle/Kotlin
+*.hprof
