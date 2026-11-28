@@ -1,9 +1,18 @@
+import java.util.Properties
+
 plugins {
     id 'com.android.application' version '8.13.0'
     id 'org.jetbrains.kotlin.android' version '2.2.20'
     id 'org.jetbrains.kotlin.plugin.compose' version '2.2.20'
     id 'com.google.devtools.ksp' version '2.2.20-2.0.3'
 }
+
+
+// Datos de la clave de firma: keystore.properties (local, ignorado por git) o variables de entorno (CI).
+def signingProps = new Properties()
+def signingFile = rootProject.file('keystore.properties')
+if (signingFile.exists()) signingFile.withInputStream { signingProps.load(it) }
+def signingValue = { String key, String env -> signingProps.getProperty(key) ?: System.getenv(env) }
 
 android {
     namespace 'com.dingoiptv.tv'
@@ -12,8 +21,9 @@ android {
         applicationId 'com.dingoiptv.tv'
         minSdk 24
         targetSdk 35
-        versionCode 20
-        versionName '0.16.0'
+        // versionCode = mayor*10000 + menor*100 + parche (1.0.0 → 10000): siempre sube.
+        versionCode 10000
+        versionName '1.0.0'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -29,6 +39,26 @@ android {
         }
         test {
             java.srcDirs = ['test']
+        }
+    }
+    signingConfigs {
+        release {
+            def file = signingValue('storeFile', 'DINGO_KEYSTORE_FILE')
+            if (file != null) {
+                storeFile rootProject.file(file)
+                storePassword signingValue('storePassword', 'DINGO_KEYSTORE_PASSWORD')
+                keyAlias signingValue('keyAlias', 'DINGO_KEY_ALIAS')
+                keyPassword signingValue('keyPassword', 'DINGO_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            // R8: la app queda más pequeña y rápida. Sin clave de firma (p. ej. un fork) se genera sin firmar.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (signingConfigs.release.storeFile != null) signingConfig signingConfigs.release
         }
     }
     buildFeatures { compose true }

@@ -28,4 +28,4 @@ Intentaremos responder en unos días, mantenerte al tanto del arreglo y darte el
 
 ## Versiones con soporte
 
-El proyecto aún no tiene versiones estables; los arreglos de seguridad se aplican sobre la rama `main`.
+Se da soporte a la **última versión publicada**; los arreglos de seguridad se aplican sobre la rama `main` y salen en una versión nueva. Descarga siempre los APK desde [GitHub Releases](https://github.com/diazrony/DingoIPTV/releases) y verifica su firma (ver `docs/RELEASING.md`).

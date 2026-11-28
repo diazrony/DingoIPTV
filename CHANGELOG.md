@@ -4,6 +4,10 @@ Todos los cambios importantes del proyecto se anotan aquí. El formato sigue [Ke
 
 ## [Sin publicar]
 
+## [1.0.0] - 2026-11-28
+
+Primera versión pública.
+
 ### Añadido
 
 - Migración a **Kotlin + Jetpack Compose** (ADR 0002): capa de datos con Room, WorkManager y Paging.
@@ -17,10 +21,12 @@ Todos los cambios importantes del proyecto se anotan aquí. El formato sigue [Ke
 - Reproductor con Media3: avisos claros ante señal lenta o errores, y recuerda dónde te quedaste.
 - Iconos propios en toda la interfaz.
 - Documentación del proyecto para su publicación como código abierto (licencia Apache 2.0).
+- **Versiones firmadas y optimizadas (R8)** publicadas en GitHub Releases, con suma de verificación y flujo automático de publicación (`docs/RELEASING.md`).
 
 ### Cambiado
 
 - Rebranding de **Rabbit IPTV** a **Dingo IPTV** (identificador `com.dingoiptv.tv`, ver ADR 0001).
+- La versión de la app pasa de 0.16.0 a **1.0.0** (`versionCode` 10000).
 - Base de datos local a la versión 2, con migración que conserva Perfiles, Favoritos, Para ver y Últimos vistos y vuelve a descargar el Catálogo.
 
 ### Pendiente

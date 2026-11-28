@@ -33,3 +33,9 @@ proveedor-pruebas.*
 .codex/
 .impeccable/
 skills-lock.json
+
+# Clave de firma de las versiones publicadas: nunca al repositorio
+keystore.properties
+
+# Archivos listos para subir a GitHub Releases
+dist/

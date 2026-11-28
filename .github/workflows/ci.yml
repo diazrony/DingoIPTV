@@ -27,8 +27,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Pruebas unitarias y APK de depuración
-        run: ./gradlew testDebugUnitTest assembleDebug --no-daemon
+      - name: Pruebas, APK de depuración y compilación de lanzamiento (R8)
+        run: ./gradlew testDebugUnitTest assembleDebug assembleRelease --no-daemon
 
       - name: Guardar el APK de depuración
         uses: actions/upload-artifact@v4

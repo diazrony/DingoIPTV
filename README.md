@@ -1,6 +1,6 @@
 # Dingo IPTV
 
-[![CI](https://github.com/diazrony/dingo-iptv/actions/workflows/ci.yml/badge.svg)](https://github.com/diazrony/dingo-iptv/actions/workflows/ci.yml)
+[![CI](https://github.com/diazrony/DingoIPTV/actions/workflows/ci.yml/badge.svg)](https://github.com/diazrony/DingoIPTV/actions/workflows/ci.yml)
 [![Licencia: Apache 2.0](https://img.shields.io/badge/licencia-Apache%202.0-blue.svg)](LICENSE)
 ![Plataforma: Android](https://img.shields.io/badge/plataforma-Android%207.0%2B-3DDC84.svg)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF.svg)
@@ -30,9 +30,17 @@ El proyecto no tiene relación con ningún proveedor de IPTV ni con las marcas q
 - **Una sola app para TV y celular**: en TV se maneja con el control remoto (D-pad) y en celular con el dedo, en vertical u horizontal.
 - **Privacidad**: la contraseña del proveedor se guarda cifrada con Android Keystore (AES-GCM).
 
+## Descargar
+
+Descarga el APK de la [última versión](https://github.com/diazrony/DingoIPTV/releases/latest):
+
+**[dingo-iptv.apk](https://github.com/diazrony/DingoIPTV/releases/latest/download/dingo-iptv.apk)** · [todas las versiones](https://github.com/diazrony/DingoIPTV/releases)
+
+Requiere Android 7.0 o superior. Ábrelo en tu dispositivo y permite instalar apps de esta fuente cuando te lo pida, o usa `adb install dingo-iptv.apk`. Puedes comprobar que es auténtico con la suma `dingo-iptv.apk.sha256` y la [huella del certificado](docs/RELEASING.md#huella-del-certificado-oficial).
+
 ## Estado del proyecto
 
-El proyecto está en desarrollo activo y **aún no hay versión estable publicada**. La app nació como una sola actividad en Java y se está migrando a Kotlin + Jetpack Compose ([ADR 0002](docs/adr/0002-migrar-a-kotlin-y-compose.md)).
+La versión **1.0.0** es la primera pública y el proyecto sigue en desarrollo activo. La app nació como una sola actividad en Java y se está migrando a Kotlin + Jetpack Compose ([ADR 0002](docs/adr/0002-migrar-a-kotlin-y-compose.md)).
 
 Pendiente en la hoja de ruta:
 
@@ -41,9 +49,8 @@ Pendiente en la hoja de ruta:
 - [ ] Saltos de ±15 s, selección de audio y datos de señal en el reproductor
 - [ ] Probar y ajustar en televisores reales y tabletas
 - [ ] Retirar el código heredado en Java una vez migrado todo
-- [ ] Versiones firmadas y publicadas
 
-Mira [CHANGELOG.md](CHANGELOG.md) para lo ya hecho.
+Mira [CHANGELOG.md](CHANGELOG.md) para lo ya hecho y [docs/RELEASING.md](docs/RELEASING.md) para cómo se publican las versiones.
 
 ## Compilar
 
@@ -53,8 +60,8 @@ Necesitas:
 - **Android SDK 36** (Android Studio lo instala solo) y una conexión a internet para descargar dependencias
 
 ```bash
-git clone https://github.com/diazrony/dingo-iptv.git
-cd dingo-iptv
+git clone https://github.com/diazrony/DingoIPTV.git
+cd DingoIPTV
 
 # Pruebas unitarias
 ./gradlew testDebugUnitTest
