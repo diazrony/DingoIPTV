@@ -2,7 +2,9 @@ package com.dingoiptv.tv.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -63,10 +66,24 @@ fun ConnectScreen(state: ConnectState, onConnect: (server: String, user: String,
     val testing = state is ConnectState.Testing
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { first.requestFocus() }
-    val submit = { if (!testing) onConnect(server, user, password) }
+    val focusManager = LocalFocusManager.current
+    val scroll = androidx.compose.foundation.rememberScrollState()
+    // Al fallar o probar, se baja hasta el mensaje: en pantallas pequeñas queda fuera de vista.
+    LaunchedEffect(state) { if (state !is ConnectState.Idle) scroll.animateScrollTo(scroll.maxValue) }
+    val submit = {
+        if (!testing) {
+            focusManager.clearFocus() // cierra el teclado para que se vea el resultado
+            onConnect(server, user, password)
+        }
+    }
 
-    Row(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 32.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 40.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val compact = maxHeight < 500.dp || maxWidth < 600.dp
+    Row(
+        Modifier.fillMaxSize().imePadding().padding(horizontal = if (compact) 20.dp else 48.dp, vertical = if (compact) 12.dp else 32.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (!compact) Column(Modifier.weight(1f).padding(end = 40.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Image(painterResource(R.drawable.dingo_logo), contentDescription = "Dingo IPTV", modifier = Modifier.size(120.dp))
             Text("Conecta tu proveedor", style = MaterialTheme.typography.displaySmall)
             Text(
@@ -81,9 +98,10 @@ fun ConnectScreen(state: ConnectState, onConnect: (server: String, user: String,
             )
         }
         Column(
-            Modifier.width(470.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()),
+            (if (compact) Modifier.weight(1f) else Modifier.width(470.dp)).fillMaxSize().verticalScroll(scroll),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (compact) Text("Conecta tu proveedor", style = MaterialTheme.typography.titleLarge)
             OutlinedTextField(
                 value = server, onValueChange = { server = it },
                 label = { androidx.compose.material3.Text("Servidor HTTPS (con puerto, si aplica)") },
@@ -127,5 +145,6 @@ fun ConnectScreen(state: ConnectState, onConnect: (server: String, user: String,
                 ) { Text(if (testing) "Probando conexión…" else "Probar y continuar") }
             }
         }
+    }
     }
 }
