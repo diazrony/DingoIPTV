@@ -1,27 +1,49 @@
 package com.dingoiptv.tv.ui
 
+import android.os.SystemClock
 import android.view.ViewGroup
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -32,14 +54,23 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.dingoiptv.tv.data.BackAction
 import com.dingoiptv.tv.data.Content
 import com.dingoiptv.tv.data.ContentKind
 import com.dingoiptv.tv.data.ProviderException
+import com.dingoiptv.tv.data.SeekPlanner
 import com.dingoiptv.tv.data.XtreamClient
+import com.dingoiptv.tv.data.backAction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
-/** Reproductor básico de un solo video. Dice con claridad cuando la señal tarda o falla. */
+private const val HIDE_CONTROLS_MS = 4_000L
+
+/**
+ * Reproductor de un solo video, con el comportamiento de las apps de streaming grandes:
+ * ← y → saltan 10 s (mantener acelera), OK pausa, y «Atrás» primero oculta los controles y solo
+ * sale del video si ya estaban ocultos. Dice con claridad cuando la señal tarda o falla.
+ */
 @Composable
 fun PlayerScreen(vm: AppViewModel, content: Content, startMs: Long) {
     val context = LocalContext.current
@@ -64,6 +95,26 @@ fun PlayerScreen(vm: AppViewModel, content: Content, startMs: Long) {
     var failure by remember { mutableStateOf<String?>(null) }
     val live = content.kind == ContentKind.LIVE
 
+    var controlsVisible by remember { mutableStateOf(true) }
+    var interaction by remember { mutableIntStateOf(0) } // cada pulsación reinicia el temporizador de ocultar
+    var playing by remember { mutableStateOf(false) }
+    var position by remember { mutableLongStateOf(0L) }
+    var duration by remember { mutableLongStateOf(0L) }
+    val planner = remember { SeekPlanner() }
+    var pending by remember { mutableLongStateOf(0L) } // espejo observable del salto acumulado
+    val rootFocus = remember { FocusRequester() }
+    val retryFocus = remember { FocusRequester() }
+
+    fun reveal() {
+        controlsVisible = true
+        interaction++
+    }
+
+    fun togglePlay() {
+        if (player.isPlaying) player.pause() else player.play()
+        reveal()
+    }
+
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
@@ -72,6 +123,10 @@ fun PlayerScreen(vm: AppViewModel, content: Content, startMs: Long) {
                     Player.STATE_READY -> { status = null; failure = null }
                     Player.STATE_ENDED -> if (!live) vm.saveProgress(content, 0, finished = true)
                 }
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                playing = isPlaying
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -124,23 +179,117 @@ fun PlayerScreen(vm: AppViewModel, content: Content, startMs: Long) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    // Posición y duración para la barra.
+    LaunchedEffect(player) {
+        while (true) {
+            position = player.currentPosition
+            duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L
+            delay(400)
+        }
+    }
+
+    // Los controles se ocultan solos a los 4 s, salvo si el video está en pausa o hay un salto en curso.
+    LaunchedEffect(controlsVisible, interaction, playing, pending, failure) {
+        if (controlsVisible && playing && pending == 0L && failure == null) {
+            delay(HIDE_CONTROLS_MS)
+            controlsVisible = false
+        }
+    }
+
+    // Los saltos se suman y se aplican juntos cuando la persona deja de pulsar.
+    LaunchedEffect(pending) {
+        if (pending != 0L) {
+            delay(SeekPlanner.COMMIT_DELAY_MS)
+            planner.commit(player.currentPosition, duration)?.let {
+                player.seekTo(it)
+                position = it
+            }
+            pending = 0L
+        }
+    }
+
+    LaunchedEffect(Unit) { rootFocus.requestFocus() }
+    LaunchedEffect(failure) { if (failure != null) runCatching { retryFocus.requestFocus() } }
+
+    // «Atrás»: primero oculta los controles (y cancela un salto a medias); ya ocultos, sale del video.
+    BackHandler(enabled = failure == null && backAction(controlsVisible, pending != 0L) == BackAction.HIDE_CONTROLS) {
+        planner.cancel()
+        pending = 0L
+        controlsVisible = false
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .focusRequester(rootFocus)
+            .focusable()
+            .onPreviewKeyEvent { event ->
+                if (failure != null) return@onPreviewKeyEvent false
+                val key = event.key
+                val direction = when (key) {
+                    Key.DirectionLeft, Key.MediaRewind, Key.MediaSkipBackward -> -1
+                    Key.DirectionRight, Key.MediaFastForward, Key.MediaSkipForward -> 1
+                    else -> 0
+                }
+                val isDown = event.type == KeyEventType.KeyDown
+                when {
+                    direction != 0 -> {
+                        if (isDown) {
+                            reveal()
+                            if (!live && planner.press(direction, event.nativeKeyEvent.repeatCount > 0, SystemClock.uptimeMillis())) {
+                                pending = planner.pendingMs
+                            }
+                        }
+                        true
+                    }
+                    key == Key.DirectionCenter || key == Key.Enter || key == Key.NumPadEnter || key == Key.MediaPlayPause -> {
+                        if (isDown && event.nativeKeyEvent.repeatCount == 0) togglePlay()
+                        true
+                    }
+                    key == Key.MediaPlay -> { if (isDown) { player.play(); reveal() }; true }
+                    key == Key.MediaPause -> { if (isDown) { player.pause(); reveal() }; true }
+                    key == Key.MediaStop -> { if (isDown) vm.back(); true }
+                    key == Key.DirectionUp || key == Key.DirectionDown -> { if (isDown) reveal(); true }
+                    else -> false
+                }
+            },
+    ) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
                 PlayerView(ctx).apply {
                     layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                     setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
+                    useController = false // los controles son los de Dingo, no los de Media3
+                    isFocusable = false
                     this.player = player
-                    isFocusable = true
-                    requestFocus()
                 }
             },
+        )
+        // Con el dedo: tocar el video muestra u oculta los controles.
+        Box(
+            Modifier.fillMaxSize().androidxClickable { if (controlsVisible) controlsVisible = false else reveal() },
         )
         status?.let {
             Text(
                 it, style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.align(Alignment.BottomStart).padding(if (isCompact()) 16.dp else 40.dp).background(Color(0xCC1E120A)).padding(16.dp),
+                modifier = Modifier.align(Alignment.TopStart).padding(if (isCompact()) 16.dp else 40.dp).background(Color(0xCC1E120A)).padding(16.dp),
+            )
+        }
+        AnimatedVisibility(
+            visible = controlsVisible && failure == null,
+            enter = fadeIn(), exit = fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            PlayerControls(
+                title = content.title, live = live, playing = playing,
+                position = position, duration = duration, pending = pending,
+                onSeek = { direction ->
+                    reveal()
+                    if (!live && planner.press(direction, false, SystemClock.uptimeMillis())) pending = planner.pendingMs
+                },
+                onTogglePlay = ::togglePlay,
             )
         }
         failure?.let { message ->
@@ -150,13 +299,90 @@ fun PlayerScreen(vm: AppViewModel, content: Content, startMs: Long) {
             ) {
                 Text(message, color = Desierto.Error, style = MaterialTheme.typography.bodyLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = { attempt++ }, colors = primaryButtonColors()) { Text("Reintentar") }
+                    Button(onClick = { attempt++ }, colors = primaryButtonColors(), modifier = Modifier.focusRequester(retryFocus)) { Text("Reintentar") }
                     Button(onClick = vm::back, colors = quietButtonColors()) { Text("Volver") }
                 }
             }
         }
     }
 }
+
+/** Barra inferior: título, avance con vista previa del salto, tiempos y botones de ±10 s y pausa. */
+@Composable
+private fun PlayerControls(
+    title: String,
+    live: Boolean,
+    playing: Boolean,
+    position: Long,
+    duration: Long,
+    pending: Long,
+    onSeek: (Int) -> Unit,
+    onTogglePlay: () -> Unit,
+) {
+    val shown = if (pending != 0L) SeekPlanner.target(position, pending, duration) else position
+    val fraction = if (duration > 0) shown.toFloat() / duration else 0f
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD1E120A))))
+            .padding(horizontal = if (isCompact()) 20.dp else 56.dp, vertical = if (isCompact()) 16.dp else 32.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+        if (live) {
+            Text("EN VIVO", color = Desierto.Ocre, style = MaterialTheme.typography.labelLarge)
+        } else {
+            ProgressBar(fraction, height = 10.dp)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    clock(shown), style = MaterialTheme.typography.bodyLarge,
+                    color = if (pending != 0L) Desierto.Ocre else Desierto.Arena,
+                    modifier = Modifier.weight(1f),
+                )
+                if (pending != 0L) {
+                    val seconds = kotlin.math.abs(pending) / 1000
+                    Text(
+                        (if (pending > 0) "+" else "−") + seconds + " s", color = Desierto.Ocre,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+                if (duration > 0) {
+                    Text(clock(duration), style = MaterialTheme.typography.bodyLarge, color = Desierto.ArenaApagada, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            if (!live) {
+                SkipButton("−10", back = true) { onSeek(-1) }
+                Spacer(Modifier.width(12.dp))
+            }
+            Button(onClick = onTogglePlay, colors = primaryButtonColors()) {
+                Text(if (playing) "Pausa" else "Reproducir")
+            }
+            if (!live) {
+                Spacer(Modifier.width(12.dp))
+                SkipButton("+10", back = false) { onSeek(1) }
+            }
+        }
+        Text(
+            if (live) "OK pausa · Atrás oculta los controles" else "← → saltan 10 s (mantén para ir más rápido) · OK pausa · Atrás oculta los controles",
+            style = MaterialTheme.typography.bodyMedium, color = Desierto.ArenaApagada,
+        )
+    }
+}
+
+/** Botón de salto: flecha de repetir (girada si va hacia delante) con los segundos al centro. */
+@Composable
+private fun SkipButton(label: String, back: Boolean, onClick: () -> Unit) {
+    Button(onClick = onClick, colors = quietButtonColors()) {
+        Glyph(Glyph.Replay, modifier = if (back) Modifier else Modifier.scale(-1f, 1f))
+        Text(label, modifier = Modifier.padding(start = 8.dp))
+    }
+}
+
+/** Toque sobre el video sin volverlo enfocable: el control remoto no debe pasar por aquí. */
+private fun Modifier.androidxClickable(onClick: () -> Unit): Modifier =
+    this.pointerInput(Unit) { detectTapGestures { onClick() } }
 
 /** Explica en lenguaje claro qué pasó con la señal, sin códigos internos. */
 private fun playbackMessage(error: PlaybackException): String {

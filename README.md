@@ -38,6 +38,10 @@ Descarga el APK de la [última versión](https://github.com/diazrony/DingoIPTV/r
 
 Requiere Android 7.0 o superior. Ábrelo en tu dispositivo y permite instalar apps de esta fuente cuando te lo pida, o usa `adb install dingo-iptv.apk`. Puedes comprobar que es auténtico con la suma `dingo-iptv.apk.sha256` y la [huella del certificado](docs/RELEASING.md#huella-del-certificado-oficial).
 
+### Televisores LG (webOS)
+
+También hay una versión para **LG webOS** (app web, no APK): **[dingo-iptv-webos.ipk](https://github.com/diazrony/DingoIPTV/releases/latest/download/dingo-iptv-webos.ipk)**. Se instala por modo desarrollador: mira [docs/WEBOS.md](docs/WEBOS.md).
+
 ## Estado del proyecto
 
 La versión **1.0.0** es la primera pública y el proyecto sigue en desarrollo activo. La app nació como una sola actividad en Java y se está migrando a Kotlin + Jetpack Compose ([ADR 0002](docs/adr/0002-migrar-a-kotlin-y-compose.md)).

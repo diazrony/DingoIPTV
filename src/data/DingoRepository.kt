@@ -127,6 +127,11 @@ class DingoRepository(
         )
     }
 
+    /** Cierra la sesión: olvida al Proveedor (y su contraseña). Perfiles, favoritos e historial se conservan. */
+    suspend fun signOut() {
+        database.providers().clear()
+    }
+
     // ---- Estantes (Favoritos, Para ver) ----
 
     fun saved(shelf: Shelf): Flow<List<SavedItem>> = scoped { profile, provider ->

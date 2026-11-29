@@ -22,8 +22,8 @@ android {
         minSdk 24
         targetSdk 35
         // versionCode = mayor*10000 + menor*100 + parche (1.0.0 → 10000): siempre sube.
-        versionCode 10000
-        versionName '1.0.0'
+        versionCode 10100
+        versionName '1.1.0'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

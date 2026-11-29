@@ -1,0 +1,13 @@
+{
+  "id": "com.dingoiptv.tv.service",
+  "description": "Puente HTTP de Dingo IPTV",
+  "services": [
+    {
+      "name": "com.dingoiptv.tv.service",
+      "description": "Puente HTTP de Dingo IPTV",
+      "commands": [
+        { "name": "fetch", "description": "GET a la API del proveedor y devuelve el texto" }
+      ]
+    }
+  ]
+}

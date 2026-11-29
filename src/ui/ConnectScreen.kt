@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.dingoiptv.tv.R
+import com.dingoiptv.tv.data.ConnectErrors
+import com.dingoiptv.tv.data.ConnectValidation
 
 @Composable
 fun dingoFieldColors() = OutlinedTextFieldDefaults.colors(
@@ -58,7 +60,8 @@ fun dingoFieldColors() = OutlinedTextFieldDefaults.colors(
 /** Primer paso: conectar el Proveedor. La conexión se prueba antes de guardar nada. */
 @Composable
 fun ConnectScreen(state: ConnectState, onConnect: (server: String, user: String, password: String) -> Unit) {
-    var server by rememberSaveable { mutableStateOf("https://") }
+    var server by rememberSaveable { mutableStateOf("") }
+    var attempted by rememberSaveable { mutableStateOf(false) }
     var user by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var showPassword by rememberSaveable { mutableStateOf(false) }
@@ -69,10 +72,23 @@ fun ConnectScreen(state: ConnectState, onConnect: (server: String, user: String,
     val scroll = androidx.compose.foundation.rememberScrollState()
     // Al fallar o probar, se baja hasta el mensaje: en pantallas pequeñas queda fuera de vista.
     LaunchedEffect(state) { if (state !is ConnectState.Idle) scroll.animateScrollTo(scroll.maxValue) }
+    val userFocus = remember { FocusRequester() }
+    val passwordFocus = remember { FocusRequester() }
+    // Los errores aparecen campo por campo después del primer intento, y se corrigen mientras se escribe.
+    val errors = if (attempted) ConnectValidation.check(server, user, password) else ConnectErrors()
     val submit = {
         if (!testing) {
-            focusManager.clearFocus() // cierra el teclado para que se vea el resultado
-            onConnect(server, user, password)
+            attempted = true
+            val problems = ConnectValidation.check(server, user, password)
+            when {
+                problems.server != null -> first.requestFocus()
+                problems.user != null -> userFocus.requestFocus()
+                problems.password != null -> passwordFocus.requestFocus()
+                else -> {
+                    focusManager.clearFocus() // cierra el teclado para que se vea el resultado
+                    onConnect(ConnectValidation.normalizeServer(server), user.trim(), password)
+                }
+            }
         }
     }
 
@@ -108,28 +124,22 @@ fun ConnectScreen(state: ConnectState, onConnect: (server: String, user: String,
                     style = MaterialTheme.typography.bodyMedium, color = Desierto.ArenaApagada,
                 )
             }
-            OutlinedTextField(
-                value = server, onValueChange = { server = it },
-                label = { androidx.compose.material3.Text("Servidor HTTPS (con puerto, si aplica)") },
-                singleLine = true, enabled = !testing, colors = dingoFieldColors(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth().focusRequester(first),
+            FormField(
+                label = "Servidor", step = "1", value = server, onValueChange = { server = it },
+                example = "tv.miproveedor.com:8443", enabled = !testing, keyboardType = KeyboardType.Uri,
+                help = "La dirección que te dio tu proveedor. Si no escribes https://, se agrega sola.",
+                error = errors.server, modifier = Modifier.focusRequester(first),
             )
-            OutlinedTextField(
-                value = user, onValueChange = { user = it },
-                label = { androidx.compose.material3.Text("Usuario del proveedor") },
-                singleLine = true, enabled = !testing, colors = dingoFieldColors(),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth(),
+            FormField(
+                label = "Usuario", step = "2", value = user, onValueChange = { user = it },
+                example = "tu usuario", enabled = !testing, error = errors.user,
+                modifier = Modifier.focusRequester(userFocus),
             )
-            OutlinedTextField(
-                value = password, onValueChange = { password = it },
-                label = { androidx.compose.material3.Text("Contraseña") },
-                singleLine = true, enabled = !testing, colors = dingoFieldColors(),
-                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { submit() }),
-                modifier = Modifier.fillMaxWidth(),
+            FormField(
+                label = "Contraseña", step = "3", value = password, onValueChange = { password = it },
+                example = "tu contraseña", enabled = !testing, secret = true, showSecret = showPassword,
+                last = true, onDone = { submit() }, error = errors.password,
+                modifier = Modifier.focusRequester(passwordFocus),
             )
             when (state) {
                 is ConnectState.Failed -> Text(

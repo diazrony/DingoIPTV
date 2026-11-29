@@ -49,11 +49,25 @@ jobs:
           DINGO_KEY_PASSWORD: ${{ secrets.DINGO_KEY_PASSWORD }}
         run: ./gradlew testDebugUnitTest assembleRelease --no-daemon
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Pruebas y paquete .ipk de webOS
+        working-directory: webos
+        run: |
+          npm test
+          npm install --no-audit --no-fund
+          VERSION="${GITHUB_REF_NAME#v}"
+          grep -q "\"version\": \"$VERSION\"" app/appinfo.json || { echo "appinfo.json no está en la versión $VERSION"; exit 1; }
+          npm run package
+
       - name: Preparar los archivos de la publicación
         run: |
-          mkdir dist
+          mkdir -p dist
           cp build/outputs/apk/release/DingoIPTV-release.apk dist/dingo-iptv.apk
-          (cd dist && sha256sum dingo-iptv.apk > dingo-iptv.apk.sha256)
+          cp "dist/com.dingoiptv.tv_${GITHUB_REF_NAME#v}_all.ipk" dist/dingo-iptv-webos.ipk
+          (cd dist && sha256sum dingo-iptv.apk > dingo-iptv.apk.sha256 && sha256sum dingo-iptv-webos.ipk > dingo-iptv-webos.ipk.sha256)
 
       - name: Publicar en GitHub Releases
         env:
@@ -62,4 +76,5 @@ jobs:
           NOTES="docs/releases/$GITHUB_REF_NAME.md"
           if [ -f "$NOTES" ]; then NOTES_ARG="--notes-file $NOTES"; else NOTES_ARG="--generate-notes"; fi
           gh release create "$GITHUB_REF_NAME" dist/dingo-iptv.apk dist/dingo-iptv.apk.sha256 \
+            dist/dingo-iptv-webos.ipk dist/dingo-iptv-webos.ipk.sha256 \
             --title "Dingo IPTV $GITHUB_REF_NAME" $NOTES_ARG

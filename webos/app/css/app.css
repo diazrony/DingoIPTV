@@ -1,0 +1,198 @@
+/* Dingo IPTV para webOS. Paleta "Desierto" (ver brand/dingo/LEEME.md). Diseñado para 1920x1080 a 3 metros. */
+@font-face {
+    font-family: 'Poppins';
+    font-weight: 600;
+    src: url('../assets/Poppins-SemiBold.ttf') format('truetype');
+}
+
+:root {
+    --fondo: #1E120A;
+    --superficie: #2A190F;
+    --cafe: #3B2416;
+    --elevado: #4A2E1C;
+    --ocre: #E8833A;
+    --ocre-oscuro: #C4621F;
+    --arena: #F6E7D2;
+    --arena-apagada: #CDB49A;
+    --dorado: #E6BE7E;
+    --error: #F2A488;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--fondo); color: var(--arena);
+    font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 24px; line-height: 1.3;
+    -webkit-user-select: none; user-select: none;
+}
+
+h1, h2, h3, .title { font-family: 'Poppins', 'Helvetica Neue', Arial, sans-serif; font-weight: 600; }
+h1 { font-size: 44px; }
+h2 { font-size: 32px; }
+h3 { font-size: 26px; }
+
+.muted { color: var(--arena-apagada); }
+.error { color: var(--error); }
+.hidden { display: none !important; }
+
+#app { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
+
+/* ---- Foco: todo lo seleccionable usa .f ---- */
+.f { outline: none; cursor: pointer; transition: transform .12s, background-color .12s, box-shadow .12s; }
+.f:focus { box-shadow: 0 0 0 4px var(--ocre); }
+
+/* ---- Barra superior ---- */
+.topbar { position: absolute; top: 0; left: 0; right: 0; height: 96px; padding: 0 64px; display: flex; align-items: center; background: var(--fondo); z-index: 5; }
+.topbar .brand { display: flex; align-items: center; margin-right: 48px; font-family: 'Poppins', sans-serif; font-size: 30px; }
+.topbar .brand img { width: 52px; height: 52px; margin-right: 14px; }
+.topbar .tabs { display: flex; flex: 1; }
+.tab { min-height: 64px; line-height: 40px; padding: 12px 26px; margin-right: 8px; border-radius: 999px; color: var(--arena-apagada); font-size: 24px; }
+.tab.current { background: var(--cafe); color: var(--arena); }
+.tab:focus { background: var(--ocre); color: var(--fondo); }
+.profile-chip { padding: 12px 24px; border-radius: 999px; background: var(--cafe); color: var(--arena); }
+.profile-chip:focus { background: var(--ocre); color: var(--fondo); }
+
+.screen { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
+.screen.with-bar { top: 96px; }
+
+.scroll-y { overflow-y: auto; overflow-x: hidden; }
+.scroll-y::-webkit-scrollbar, .row::-webkit-scrollbar { display: none; }
+
+.page { padding: 16px 64px 48px; height: 100%; }
+
+/* ---- Botones ---- */
+.btn { display: inline-block; min-height: 64px; padding: 16px 34px; margin-right: 16px; border-radius: 14px; background: var(--cafe); color: var(--arena); font-family: 'Poppins', sans-serif; font-size: 24px; white-space: nowrap; }
+.btn.primary { background: var(--ocre); color: var(--fondo); }
+.btn:focus { background: var(--arena); color: var(--fondo); }
+.btn.primary:focus { background: var(--dorado); }
+.btn.small { padding: 14px 24px; font-size: 20px; }
+
+/* ---- Estantes y tarjetas ---- */
+.shelf { margin-bottom: 24px; }
+.shelf h3 { margin: 12px 4px 4px; }
+.row { display: flex; overflow-x: auto; overflow-y: hidden; padding: 14px 8px 18px; }
+.card { flex: 0 0 auto; width: 200px; margin-right: 20px; border-radius: 14px; background: var(--superficie); overflow: hidden; }
+.card.live { width: 270px; }
+.card .art { position: relative; width: 100%; aspect-ratio: 2 / 3; height: 300px; background: var(--elevado); display: flex; align-items: center; justify-content: center; }
+.card.live .art { height: 152px; background: var(--arena); }
+.card .art img { width: 100%; height: 100%; object-fit: cover; }
+.card.live .art img { object-fit: contain; padding: 14px; }
+.card .art .shade { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, .6); }
+.card .meta { padding: 10px 14px 12px; height: 104px; overflow: hidden; }
+.card .name { font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .sub { font-size: 20px; color: var(--arena-apagada); white-space: pre-line; max-height: 70px; overflow: hidden; }
+.card .sub.warn { color: var(--error); }
+.card:focus { transform: scale(1.06); }
+.card.more { height: 320px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 12px; }
+
+/* ---- Navegador por categorías ---- */
+.browse { display: flex; height: 100%; }
+.browse .cats { width: 420px; padding: 16px 20px 40px 64px; flex: 0 0 auto; }
+.browse .cat { min-height: 64px; line-height: 40px; padding: 12px 20px; margin-bottom: 6px; border-radius: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--arena-apagada); font-size: 22px; }
+.browse .cat.current { background: var(--cafe); color: var(--arena); }
+.browse .cat:focus { background: var(--ocre); color: var(--fondo); }
+.browse .grid-wrap { flex: 1; padding: 16px 64px 40px 12px; }
+.grid { display: flex; flex-wrap: wrap; padding: 10px 6px; }
+.grid .card { margin: 0 20px 24px 0; }
+
+/* ---- Progreso del catálogo ---- */
+.sync { margin: 8px 4px 20px; padding: 14px 22px; border-radius: 14px; background: var(--superficie); font-size: 20px; color: var(--arena-apagada); }
+.sync .bar { height: 8px; border-radius: 4px; background: var(--elevado); margin-top: 10px; overflow: hidden; }
+.sync .bar i { display: block; height: 100%; background: var(--ocre); }
+
+/* ---- Conectar / perfiles / formularios ---- */
+.center { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; }
+.form { width: 760px; text-align: left; }
+.form .logo { display: block; width: 120px; height: 120px; margin: 0 auto 16px; }
+.form h1 { text-align: center; margin-bottom: 8px; }
+.form p.lead { text-align: center; margin-bottom: 28px; }
+.field { margin-bottom: 18px; }
+.field label { display: block; margin-bottom: 6px; color: var(--arena-apagada); font-size: 20px; }
+input.text { width: 100%; padding: 16px 20px; border-radius: 12px; border: 3px solid var(--elevado); background: var(--superficie); color: var(--arena); font-size: 26px; font-family: inherit; -webkit-user-select: text; user-select: text; }
+input.text:focus { outline: none; border-color: var(--ocre); }
+.form .actions { margin-top: 24px; text-align: center; }
+.form .msg { margin-top: 18px; text-align: center; min-height: 32px; }
+.legal { margin-top: 28px; font-size: 20px; color: var(--arena-apagada); text-align: center; }
+
+.profiles { display: flex; justify-content: center; flex-wrap: wrap; margin-top: 36px; }
+.profile { width: 220px; margin: 0 18px 24px; padding: 28px 12px; border-radius: 18px; background: var(--superficie); text-align: center; }
+.profile .avatar { width: 110px; height: 110px; margin: 0 auto 14px; border-radius: 50%; background: var(--ocre); color: var(--fondo); font-family: 'Poppins', sans-serif; font-size: 52px; line-height: 110px; }
+.profile:focus { transform: scale(1.06); background: var(--cafe); }
+
+/* ---- Detalle ---- */
+.detail { position: relative; height: 100%; }
+.detail .backdrop { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-size: cover; background-position: center; opacity: .25; }
+.detail .veil { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(90deg, var(--fondo) 30%, rgba(30, 18, 10, .6)); }
+.detail .body { position: relative; display: flex; padding: 24px 64px 40px; }
+.detail .poster { flex: 0 0 auto; width: 320px; height: 480px; border-radius: 16px; background: var(--elevado); overflow: hidden; margin-right: 48px; display: flex; align-items: center; justify-content: center; }
+.detail .poster.live { height: 180px; background: var(--arena); }
+.detail .poster img { width: 100%; height: 100%; object-fit: cover; }
+.detail .poster.live img { object-fit: contain; padding: 16px; }
+.detail .info { flex: 1; min-width: 0; }
+.detail .facts { margin: 10px 0 18px; color: var(--dorado); font-size: 22px; }
+.detail .plot { margin-bottom: 14px; max-height: 190px; overflow: hidden; }
+.detail .credit { color: var(--arena-apagada); font-size: 20px; margin-bottom: 6px; }
+.detail .buttons { margin: 22px 0 18px; }
+.seasons { display: flex; flex-wrap: wrap; margin: 10px 0; }
+.chip { min-height: 64px; line-height: 36px; padding: 14px 24px; margin: 0 10px 8px 0; border-radius: 999px; background: var(--cafe); font-size: 20px; }
+.chip.current { background: var(--elevado); color: var(--dorado); }
+.chip:focus { background: var(--ocre); color: var(--fondo); }
+.episode { display: flex; align-items: center; padding: 10px 14px; margin-bottom: 10px; border-radius: 14px; background: var(--superficie); }
+.episode .thumb { flex: 0 0 auto; width: 200px; height: 112px; border-radius: 10px; background: var(--elevado); overflow: hidden; margin-right: 20px; position: relative; }
+.episode .thumb img { width: 100%; height: 100%; object-fit: cover; }
+.episode .txt { flex: 1; min-width: 0; }
+.episode .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.episode .d { font-size: 20px; color: var(--arena-apagada); max-height: 48px; overflow: hidden; }
+.episode .prog { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: rgba(0, 0, 0, .5); }
+.episode .prog i { display: block; height: 100%; background: var(--ocre); }
+.episode .seen { margin-left: 16px; color: var(--dorado); font-size: 20px; white-space: nowrap; }
+.episode:focus { background: var(--cafe); }
+
+/* ---- Reproductor ---- */
+.player { background: #000; }
+.player video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #000; }
+.player .osd { position: absolute; left: 0; right: 0; bottom: 0; padding: 60px 64px 36px; background: linear-gradient(transparent, rgba(0, 0, 0, .85)); transition: opacity .25s; }
+.player .osd.off { opacity: 0; }
+.player .osd .t { font-family: 'Poppins', sans-serif; font-size: 30px; margin-bottom: 14px; }
+.player .osd .line { display: flex; align-items: center; font-size: 22px; }
+.player .osd .track { flex: 1; height: 8px; margin: 0 20px; border-radius: 4px; background: rgba(246, 231, 210, .25); overflow: hidden; }
+.player .osd .track i { display: block; height: 100%; width: 0; background: var(--ocre); }
+.player .status { position: absolute; left: 64px; bottom: 150px; padding: 14px 22px; border-radius: 10px; background: rgba(30, 18, 10, .85); }
+.player .failure { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 820px; padding: 36px; border-radius: 18px; background: rgba(30, 18, 10, .94); }
+.player .failure p { margin-bottom: 24px; }
+
+.empty { padding: 4px; color: var(--arena-apagada); font-size: 21px; }
+.toast { position: absolute; bottom: 48px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 999px; background: var(--cafe); color: var(--arena); z-index: 20; }
+
+/* ---- Formularios en TV ---- */
+.field label { color: var(--arena); font-size: 22px; }
+.field .step { display: inline-block; width: 34px; height: 34px; margin-right: 12px; border-radius: 50%; background: var(--ocre); color: var(--fondo); text-align: center; line-height: 34px; font-size: 20px; }
+.field .note { margin-top: 8px; min-height: 28px; font-size: 20px; color: var(--arena-apagada); }
+.field .note.error { color: var(--error); }
+.field.bad input.text { border-color: var(--error); }
+input.text { border-width: 3px; }
+input.text:focus { border-color: var(--ocre); box-shadow: 0 0 0 5px rgba(232, 131, 58, .45); }
+input.text::placeholder { color: var(--arena-apagada); opacity: .6; }
+
+/* ---- Controles del reproductor ---- */
+.player .osd { pointer-events: auto; }
+.player .osd.off { opacity: 0; pointer-events: none; }
+.player .osd .ctrl { margin: 18px 0 8px; text-align: center; }
+.player .osd .ctrl .btn { margin: 0 8px; }
+.player .osd .delta { margin-left: 16px; color: var(--ocre); }
+.player .osd .live-badge { color: var(--ocre); font-family: 'Poppins', sans-serif; margin-bottom: 4px; }
+.player .osd .hint { text-align: center; color: var(--arena-apagada); font-size: 20px; }
+
+/* ---- Perfiles ---- */
+.profiles { align-items: flex-start; }
+.profile .avatar { width: 110px; height: 110px; line-height: 110px; color: var(--fondo); }
+.profile .avatar.plus { background: var(--elevado); color: var(--arena); }
+.profile .avatar.ring { box-shadow: 0 0 0 5px var(--dorado); }
+.profile .avatar.big, .avatar.big { width: 140px; height: 140px; line-height: 140px; font-size: 64px; }
+.avatar { border-radius: 50%; margin: 0 auto 14px; text-align: center; font-family: 'Poppins', sans-serif; font-size: 52px; color: var(--fondo); }
+.profile .sub { font-size: 20px; color: var(--arena-apagada); min-height: 28px; }
+.profile .sub.edit { color: var(--ocre); }
+.profile.active { background: var(--cafe); }
+.avatar-holder { margin: 8px 0 18px; }
+.center .actions { margin-top: 24px; }

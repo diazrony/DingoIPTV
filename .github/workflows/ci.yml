@@ -37,3 +37,20 @@ jobs:
           path: build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+  webos:
+    name: Pruebas de la versión webOS
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Sintaxis y pruebas
+        working-directory: webos
+        run: |
+          for f in app/js/*.js services/*/*.js; do node --check "$f"; done
+          npm test

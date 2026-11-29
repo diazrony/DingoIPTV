@@ -76,12 +76,11 @@ fun ProfileScreen(sections: Map<ContentKind, SectionProgress>, onContinue: (Stri
                 "Crea tu perfil. Tus favoritos y lo que vas viendo se guardan aparte para cada persona.",
                 style = MaterialTheme.typography.bodyLarge, color = Desierto.ArenaApagada,
             )
-            OutlinedTextField(
-                value = name, onValueChange = { name = it.take(DingoRepository.MAX_PROFILE_NAME) },
-                label = { androidx.compose.material3.Text("Nombre del perfil") }, singleLine = true, colors = dingoFieldColors(),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { onContinue(name) }),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            FormField(
+                label = "Nombre del perfil", value = name, onValueChange = { name = it.take(DingoRepository.MAX_PROFILE_NAME) },
+                example = "Por ejemplo, tu nombre", last = true, onDone = { onContinue(name) },
+                error = if (name.isBlank()) "Escribe un nombre para continuar." else null,
+                modifier = Modifier.focusRequester(focus),
             )
             Button(onClick = { onContinue(name) }, colors = primaryButtonColors()) { Text("Continuar") }
             Text(

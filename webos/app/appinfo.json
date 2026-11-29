@@ -1,0 +1,17 @@
+{
+  "id": "com.dingoiptv.tv",
+  "version": "1.1.0",
+  "vendor": "Dingo IPTV",
+  "type": "web",
+  "main": "index.html",
+  "title": "Dingo IPTV",
+  "appDescription": "Reproductor IPTV con perfiles y búsqueda",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "splashBackground": "splash.png",
+  "bgColor": "#1E120A",
+  "resolution": "1920x1080",
+  "disallowScrollingInFrame": true,
+  "uiRevision": 2,
+  "requiredACG": []
+}

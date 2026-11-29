@@ -4,6 +4,18 @@ Todos los cambios importantes del proyecto se anotan aquí. El formato sigue [Ke
 
 ## [Sin publicar]
 
+## [1.1.0] - 2026-11-28
+
+### Cambiado
+
+- **Perfiles** (Android TV y webOS): «¿Quién va a ver?» muestra todos los perfiles con avatar y la opción de agregar uno. **Administrar perfiles** permite cambiar el nombre (antes no se podía) o quitar un perfil, con confirmación. El nombre se valida (obligatorio, sin duplicados) y el formulario es el nuevo campo para control remoto. **Cerrar sesión** borra los datos de acceso del proveedor y vuelve a la pantalla de acceso; perfiles y favoritos se conservan. Ajustes en webOS ya no mezcla el alta de perfiles.
+- **Reproductor** (Android TV y webOS) al estilo de las apps de streaming grandes: ← y → saltan 10 s por toque, mantener la tecla acelera poco a poco (10, 30 y 60 s) en vez de dispararse, y los saltos se aplican juntos al dejar de pulsar, con vista previa del destino en la barra. **Atrás** primero oculta los controles y solo sale del video si ya estaban ocultos. Controles propios con ±10 s y pausa, que se ocultan solos a los 4 s.
+- **Formularios para el control remoto**: etiqueta siempre visible con número de paso, ejemplo en gris, ayuda y error propios de cada campo, halo grueso al enfocar, y `https://` se agrega solo si no se escribe. Aplica a Conectar proveedor y a los nombres de perfil.
+
+### Añadido
+
+- **Versión para LG webOS** (`webos/`, ver `docs/WEBOS.md`): app web empaquetable como `.ipk` con conexión al Proveedor, Perfiles, TV en vivo, Películas, Series, búsqueda, Favoritos, Para ver, Últimos vistos y reproductor, manejable con el control remoto.
+
 ## [1.0.0] - 2026-11-28
 
 Primera versión pública.

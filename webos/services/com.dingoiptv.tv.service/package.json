@@ -1,0 +1,7 @@
+{
+  "name": "com.dingoiptv.tv.service",
+  "version": "1.0.0",
+  "description": "Puente HTTP de Dingo IPTV: hace las peticiones a la API del proveedor desde la TV, sin CORS.",
+  "main": "proxy.js",
+  "private": true
+}

@@ -201,7 +201,7 @@ class AppViewModel(private val container: AppContainer, private val appContext: 
 
     fun createProfile(name: String) {
         viewModelScope.launch {
-            repository.addProfile(name.ifBlank { com.dingoiptv.tv.data.DingoRepository.DEFAULT_PROFILE_NAME })
+            repository.addProfile(com.dingoiptv.tv.data.ProfileNames.clean(name).ifBlank { com.dingoiptv.tv.data.DingoRepository.DEFAULT_PROFILE_NAME })
             _screen.value = Screen.Catalog
         }
     }
@@ -216,11 +216,30 @@ class AppViewModel(private val container: AppContainer, private val appContext: 
         _screen.value = Screen.Catalog
     }
 
-    /** Crea un Perfil adicional y entra con él. */
+    /** Crea un Perfil adicional. Se queda en la lista de perfiles para que la persona lo elija. */
     fun addProfile(name: String) {
         viewModelScope.launch {
-            val id = repository.addProfile(name.ifBlank { com.dingoiptv.tv.data.DingoRepository.DEFAULT_PROFILE_NAME })
-            chooseProfile(id)
+            repository.addProfile(com.dingoiptv.tv.data.ProfileNames.clean(name))
+            catalogTab = -1
+            catalogCategory = null
+        }
+    }
+
+    fun renameProfile(id: String, name: String) {
+        viewModelScope.launch { repository.renameProfile(id, com.dingoiptv.tv.data.ProfileNames.clean(name)) }
+    }
+
+    /** Cierra la sesión y vuelve a la pantalla de acceso del Proveedor. */
+    fun logout() {
+        viewModelScope.launch {
+            CatalogSyncWorker.cancel(appContext)
+            repository.signOut()
+            account = null
+            currentDetail = null
+            catalogTab = -1
+            catalogCategory = null
+            _connect.value = ConnectState.Idle
+            _screen.value = Screen.Connect
         }
     }
 

@@ -71,7 +71,9 @@ Si la huella no coincide, **no instales ese APK**. Sin una clave de firma (por e
    git push origin main v1.0.0
    ```
 
-El flujo [`release.yml`](../.github/workflows/release.yml) comprueba que la etiqueta coincide con `versionName`, pasa las pruebas, compila y firma el APK y crea la publicación con `dingo-iptv.apk` y su suma de verificación `dingo-iptv.apk.sha256`.
+Sube también `version` en `webos/app/appinfo.json`, `webos/package.json` y `D.VERSION` de `webos/app/js/app.js`.
+
+El flujo [`release.yml`](../.github/workflows/release.yml) comprueba que la etiqueta coincide con `versionName` y con la versión de webOS, pasa las pruebas de las dos apps, compila y firma el APK, empaqueta el `.ipk` de webOS y crea la publicación con `dingo-iptv.apk`, `dingo-iptv-webos.ipk` y sus sumas de verificación `.sha256`.
 
 ## Publicar una versión (a mano)
 

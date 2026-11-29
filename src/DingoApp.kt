@@ -62,6 +62,11 @@ class CatalogSyncWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val MAX_ATTEMPTS = 3
         private const val WORK_NAME = "catalog-sync"
 
+        /** Detiene la descarga en curso (al cerrar sesión). */
+        fun cancel(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+        }
+
         /** Pide una descarga. Si ya hay una corriendo no la duplica; [force] pide una actualización completa. */
         fun enqueue(context: Context, force: Boolean = false) {
             val request = OneTimeWorkRequestBuilder<CatalogSyncWorker>()
