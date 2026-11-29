@@ -9,7 +9,7 @@ LG pide un documento de escenario de uso. Este es el contenido; pásalo a la pla
 3. **Inicio:** estantes «Últimos vistos», «Para ver» y «Favoritos».
 4. **Secciones:** barra superior con Inicio, TV en vivo, Películas, Series, Buscar y Ajustes, más el perfil activo.
 5. **Detalle:** carátula, ficha, botones Reproducir/Continuar, Favoritos y Para ver; en series, temporadas y episodios.
-6. **Reproductor:** pantalla completa, OK pausa/reanuda, ←/→ saltan 10 s (mantener acelera), Atrás oculta los controles y, con ellos ocultos, vuelve.
+6. **Reproductor:** pantalla completa con solo la barra de avance. ←/→ mueven el marcador 10 s (mantener acelera), OK aplica el salto o pausa/reanuda, ↑ y Atrás ocultan los controles (↑ con ellos ocultos muestra la barra) y, con todo oculto, Atrás vuelve.
 7. **Perfiles:** si hay más de uno, se elige al abrir la app («¿Quién va a ver?»). Desde esa pantalla se administran (agregar, cambiar el nombre, quitar) y se cierra la sesión, que vuelve al acceso.
 
 ## Mapa de teclas

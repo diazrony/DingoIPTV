@@ -14,7 +14,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -108,6 +115,12 @@ fun PlayerScreen(vm: AppViewModel, content: Content, startMs: Long) {
     fun reveal() {
         controlsVisible = true
         interaction++
+    }
+
+    fun hideControls() {
+        planner.cancel()
+        pending = 0L
+        controlsVisible = false
     }
 
     fun togglePlay() {
@@ -209,13 +222,19 @@ fun PlayerScreen(vm: AppViewModel, content: Content, startMs: Long) {
     }
 
     LaunchedEffect(Unit) { rootFocus.requestFocus() }
+
+    // La TV no debe dormirse ni poner el protector de pantalla mientras hay video en marcha o cargando.
+    val hostView = androidx.compose.ui.platform.LocalView.current
+    val keepAwake = failure == null && (playing || status != null)
+    DisposableEffect(keepAwake) {
+        hostView.keepScreenOn = keepAwake
+        onDispose { hostView.keepScreenOn = false }
+    }
     LaunchedEffect(failure) { if (failure != null) runCatching { retryFocus.requestFocus() } }
 
     // «Atrás»: primero oculta los controles (y cancela un salto a medias); ya ocultos, sale del video.
     BackHandler(enabled = failure == null && backAction(controlsVisible, pending != 0L) == BackAction.HIDE_CONTROLS) {
-        planner.cancel()
-        pending = 0L
-        controlsVisible = false
+        hideControls()
     }
 
     Box(
@@ -244,13 +263,24 @@ fun PlayerScreen(vm: AppViewModel, content: Content, startMs: Long) {
                         true
                     }
                     key == Key.DirectionCenter || key == Key.Enter || key == Key.NumPadEnter || key == Key.MediaPlayPause -> {
-                        if (isDown && event.nativeKeyEvent.repeatCount == 0) togglePlay()
+                        if (isDown && event.nativeKeyEvent.repeatCount == 0) {
+                            if (pending != 0L) {
+                                // Con un salto a medias, OK lo aplica al instante (como en las apps grandes).
+                                planner.commit(player.currentPosition, duration)?.let { player.seekTo(it); position = it }
+                                pending = 0L
+                                reveal()
+                            } else {
+                                togglePlay()
+                            }
+                        }
                         true
                     }
                     key == Key.MediaPlay -> { if (isDown) { player.play(); reveal() }; true }
                     key == Key.MediaPause -> { if (isDown) { player.pause(); reveal() }; true }
                     key == Key.MediaStop -> { if (isDown) vm.back(); true }
-                    key == Key.DirectionUp || key == Key.DirectionDown -> { if (isDown) reveal(); true }
+                    // ↑ con los controles a la vista los quita (igual que Atrás); oculta, muestra la barra de avance.
+                    key == Key.DirectionUp -> { if (isDown) { if (controlsVisible) hideControls() else reveal() }; true }
+                    key == Key.DirectionDown -> { if (isDown && !controlsVisible) reveal(); true }
                     else -> false
                 }
             },
@@ -283,14 +313,25 @@ fun PlayerScreen(vm: AppViewModel, content: Content, startMs: Long) {
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             PlayerControls(
-                title = content.title, live = live, playing = playing,
+                title = content.title, live = live,
                 position = position, duration = duration, pending = pending,
-                onSeek = { direction ->
-                    reveal()
-                    if (!live && planner.press(direction, false, SystemClock.uptimeMillis())) pending = planner.pendingMs
+                onSeekTo = { fraction ->
+                    if (duration > 0) {
+                        val to = (fraction * duration).toLong()
+                        player.seekTo(to)
+                        position = to
+                        reveal()
+                    }
                 },
-                onTogglePlay = ::togglePlay,
             )
+        }
+        // En pausa se ve un Play grande; con el dedo se toca para reanudar.
+        if (!playing && failure == null && status == null) {
+            Box(
+                Modifier.align(Alignment.Center).size(96.dp).clip(CircleShape).background(Color(0xAA1E120A))
+                    .androidxClickable { togglePlay() },
+                contentAlignment = Alignment.Center,
+            ) { Glyph(Glyph.Play, size = 56.dp, tint = Desierto.Arena) }
         }
         failure?.let { message ->
             Column(
@@ -307,76 +348,69 @@ fun PlayerScreen(vm: AppViewModel, content: Content, startMs: Long) {
     }
 }
 
-/** Barra inferior: título, avance con vista previa del salto, tiempos y botones de ±10 s y pausa. */
+/**
+ * Controles al estilo de las apps de streaming: solo el título y la barra de avance con su marcador.
+ * No hay botones: ← y → mueven el marcador, OK pausa (o aplica el salto) y ↑/Atrás ocultan todo.
+ */
 @Composable
 private fun PlayerControls(
     title: String,
     live: Boolean,
-    playing: Boolean,
     position: Long,
     duration: Long,
     pending: Long,
-    onSeek: (Int) -> Unit,
-    onTogglePlay: () -> Unit,
+    onSeekTo: (Float) -> Unit,
 ) {
-    val shown = if (pending != 0L) SeekPlanner.target(position, pending, duration) else position
+    val seeking = pending != 0L
+    val shown = if (seeking) SeekPlanner.target(position, pending, duration) else position
     val fraction = if (duration > 0) shown.toFloat() / duration else 0f
     Column(
         Modifier
             .fillMaxWidth()
             .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD1E120A))))
             .padding(horizontal = if (isCompact()) 20.dp else 56.dp, vertical = if (isCompact()) 16.dp else 32.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1)
         if (live) {
             Text("EN VIVO", color = Desierto.Ocre, style = MaterialTheme.typography.labelLarge)
         } else {
-            ProgressBar(fraction, height = 10.dp)
+            ScrubBar(fraction, active = seeking, onSeekTo = onSeekTo)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     clock(shown), style = MaterialTheme.typography.bodyLarge,
-                    color = if (pending != 0L) Desierto.Ocre else Desierto.Arena,
-                    modifier = Modifier.weight(1f),
+                    color = if (seeking) Desierto.Ocre else Desierto.Arena,
                 )
-                if (pending != 0L) {
-                    val seconds = kotlin.math.abs(pending) / 1000
+                if (seeking) {
                     Text(
-                        (if (pending > 0) "+" else "−") + seconds + " s", color = Desierto.Ocre,
-                        style = MaterialTheme.typography.bodyLarge,
+                        "  " + (if (pending > 0) "+" else "−") + kotlin.math.abs(pending) / 1000 + " s",
+                        color = Desierto.Ocre, style = MaterialTheme.typography.bodyLarge,
                     )
                 }
+                Spacer(Modifier.weight(1f))
                 if (duration > 0) {
-                    Text(clock(duration), style = MaterialTheme.typography.bodyLarge, color = Desierto.ArenaApagada, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                    Text(clock(duration), style = MaterialTheme.typography.bodyLarge, color = Desierto.ArenaApagada)
                 }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            if (!live) {
-                SkipButton("−10", back = true) { onSeek(-1) }
-                Spacer(Modifier.width(12.dp))
-            }
-            Button(onClick = onTogglePlay, colors = primaryButtonColors()) {
-                Text(if (playing) "Pausa" else "Reproducir")
-            }
-            if (!live) {
-                Spacer(Modifier.width(12.dp))
-                SkipButton("+10", back = false) { onSeek(1) }
-            }
-        }
-        Text(
-            if (live) "OK pausa · Atrás oculta los controles" else "← → saltan 10 s (mantén para ir más rápido) · OK pausa · Atrás oculta los controles",
-            style = MaterialTheme.typography.bodyMedium, color = Desierto.ArenaApagada,
-        )
     }
 }
 
-/** Botón de salto: flecha de repetir (girada si va hacia delante) con los segundos al centro. */
+/** Barra de avance con marcador; crece mientras se salta. Con el dedo se toca o se arrastra. */
 @Composable
-private fun SkipButton(label: String, back: Boolean, onClick: () -> Unit) {
-    Button(onClick = onClick, colors = quietButtonColors()) {
-        Glyph(Glyph.Replay, modifier = if (back) Modifier else Modifier.scale(-1f, 1f))
-        Text(label, modifier = Modifier.padding(start = 8.dp))
+private fun ScrubBar(fraction: Float, active: Boolean, onSeekTo: (Float) -> Unit) {
+    val thumb = if (active) 30.dp else 22.dp
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().height(36.dp)
+            .pointerInput(Unit) { detectTapGestures { o -> onSeekTo((o.x / size.width).coerceIn(0f, 1f)) } }
+            .pointerInput(Unit) { detectHorizontalDragGestures { change, _ -> onSeekTo((change.position.x / size.width).coerceIn(0f, 1f)) } },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        ProgressBar(fraction, height = if (active) 12.dp else 8.dp)
+        Box(
+            Modifier.offset(x = (maxWidth - thumb) * fraction.coerceIn(0f, 1f)).size(thumb)
+                .clip(CircleShape).background(Desierto.Arena),
+        )
     }
 }
 

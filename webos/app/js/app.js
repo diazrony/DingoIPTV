@@ -4,7 +4,7 @@
     var D = root.Dingo;
     var h = D.ui.h;
 
-    D.VERSION = '1.1.0';
+    D.VERSION = '1.1.1';
 
     var TABS = [
         ['home', 'Inicio'], ['live', 'TV en vivo'], ['movie', 'Películas'],

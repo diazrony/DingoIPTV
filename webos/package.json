@@ -1,6 +1,6 @@
 {
   "name": "dingo-iptv-webos",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "Dingo IPTV para televisores LG con webOS",
   "license": "Apache-2.0",
@@ -8,7 +8,7 @@
     "test": "node --test test/logic.test.js",
     "package": "ares-package app services/com.dingoiptv.tv.service --no-minify -o ../dist",
     "setup-device": "ares-setup-device",
-    "install-tv": "ares-install --device tv ../dist/com.dingoiptv.tv_1.1.0_all.ipk",
+    "install-tv": "ares-install --device tv ../dist/com.dingoiptv.tv_1.1.1_all.ipk",
     "launch": "ares-launch --device tv com.dingoiptv.tv",
     "inspect": "ares-inspect --device tv --app com.dingoiptv.tv --open",
     "deploy": "npm run package && npm run install-tv && npm run launch"

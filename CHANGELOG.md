@@ -4,6 +4,16 @@ Todos los cambios importantes del proyecto se anotan aquí. El formato sigue [Ke
 
 ## [Sin publicar]
 
+## [1.1.1] - 2026-11-29
+
+### Cambiado
+
+- **Reproductor** (Android TV y webOS): ya no hay botones de pausa ni ±10 s; los controles son solo el título y la barra de avance con un marcador, como en las apps de streaming. ↑ oculta los controles (igual que Atrás) y, con ellos ocultos, muestra la barra. ← y → mueven el marcador, OK aplica el salto al instante o, sin salto pendiente, pausa y reanuda. En pausa se ve un Play grande. Con el dedo o el puntero se toca o arrastra la barra.
+
+### Corregido
+
+- La TV ya no entra en suspensión ni protector de pantalla mientras se reproduce un video (Android TV mantiene la pantalla encendida mientras hay video en marcha o cargando).
+
 ## [1.1.0] - 2026-11-28
 
 ### Cambiado

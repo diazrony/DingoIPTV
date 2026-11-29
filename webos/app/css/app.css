@@ -196,3 +196,10 @@ input.text::placeholder { color: var(--arena-apagada); opacity: .6; }
 .profile.active { background: var(--cafe); }
 .avatar-holder { margin: 8px 0 18px; }
 .center .actions { margin-top: 24px; }
+
+/* Barra de avance con marcador, sin botones */
+.player .osd .track { position: relative; height: 12px; overflow: visible; }
+.player .osd .track i { border-radius: 6px; }
+.player .osd .thumb { position: absolute; top: 50%; left: 0; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: var(--arena); transition: width .12s, height .12s, margin .12s; }
+.player .osd .thumb.big { width: 34px; height: 34px; margin: -17px 0 0 -17px; }
+.player .paused-icon { position: absolute; top: 50%; left: 50%; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%; background: rgba(30, 18, 10, .7); color: var(--arena); text-align: center; line-height: 130px; font-size: 64px; padding-left: 8px; }

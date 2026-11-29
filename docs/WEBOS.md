@@ -28,7 +28,7 @@ Necesitas Node.js 18+ y una TV LG con webOS 4.0 o superior, en la misma red que 
    ```
 3. Para reinstalar tras cambios: `npm run deploy`. Para ver la consola: `npm run inspect`.
 
-El `.ipk` queda en `dist/com.dingoiptv.tv_1.1.0_all.ipk`. Con Dev Mode la app caduca cada **1000 horas**: abre de nuevo Developer Mode en la TV y pulsa **Extend** (o vuelve a ejecutar `npm run launch`).
+El `.ipk` queda en `dist/com.dingoiptv.tv_1.1.1_all.ipk`. Con Dev Mode la app caduca cada **1000 horas**: abre de nuevo Developer Mode en la TV y pulsa **Extend** (o vuelve a ejecutar `npm run launch`).
 
 ## Cómo está hecho
 

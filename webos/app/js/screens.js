@@ -635,17 +635,22 @@
         var barEl = h('i');
         var seek = D.seek.planner();
         var commitTimer = null, osdVisible = true;
-        var btnBack = ui.button('⟲ 10', function () { pressSeek(-1, false); });
-        var btnPlay = ui.button('Pausa', function () { toggle(); }, true);
-        var btnFwd = ui.button('10 ⟳', function () { pressSeek(1, false); });
-        var controls = live
-            ? h('div', { class: 'ctrl' }, btnPlay)
-            : h('div', { class: 'ctrl' }, btnBack, btnPlay, btnFwd);
+        var thumbEl = h('b', { class: 'thumb' });
+        var trackEl = h('div', { class: 'track' }, barEl, thumbEl);
+        // Con el puntero mágico se puede tocar la barra para ir a ese punto.
+        trackEl.addEventListener('click', function (e) {
+            var d = video.duration;
+            if (live || !d || !isFinite(d)) return;
+            var box = trackEl.getBoundingClientRect();
+            video.currentTime = d * Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
+            showOsd();
+        });
+        // En pausa se ve un Play grande; con el puntero se toca para reanudar.
+        var pausedIcon = h('div', { class: 'paused-icon hidden', text: '▶' });
+        pausedIcon.addEventListener('click', function () { toggle(); });
         var osd = h('div', { class: 'osd' }, osdTitle,
             live ? h('div', { class: 'live-badge', text: 'EN VIVO' })
-                : h('div', { class: 'line' }, timeEl, h('div', { class: 'track' }, barEl), deltaEl, totalEl),
-            controls,
-            h('div', { class: 'hint', text: live ? 'OK pausa · Atrás oculta los controles' : '← → saltan 10 s (mantén para ir más rápido) · OK pausa · Atrás oculta los controles' }));
+                : h('div', { class: 'line' }, timeEl, deltaEl, trackEl, totalEl));
         var status = h('div', { class: 'status hidden' });
         var failure = h('div', { class: 'failure hidden' });
         var hideTimer = null, saveTimer = null, stallTimer = null, ended = false, leaving = false;
@@ -747,12 +752,15 @@
             deltaEl.textContent = pending !== 0 ? (pending > 0 ? '+' : '−') + Math.abs(pending) / 1000 + ' s' : '';
             if (known) {
                 totalEl.textContent = util.clock(d * 1000);
-                barEl.style.width = Math.min(100, 100 * shown / (d * 1000)) + '%';
+                var pct = Math.min(100, 100 * shown / (d * 1000));
+                barEl.style.width = pct + '%';
+                thumbEl.style.left = pct + '%';
+                thumbEl.classList.toggle('big', pending !== 0);
             }
         }
         video.addEventListener('timeupdate', paintBar);
-        video.addEventListener('playing', function () { btnPlay.textContent = 'Pausa'; });
-        video.addEventListener('pause', function () { btnPlay.textContent = 'Reproducir'; });
+        video.addEventListener('playing', function () { pausedIcon.classList.add('hidden'); });
+        video.addEventListener('pause', function () { if (!ended) pausedIcon.classList.remove('hidden'); });
 
         saveTimer = setInterval(function () { if (!video.paused) saveNow(false); }, 5000);
 
@@ -788,12 +796,19 @@
                 }
                 return false;
             }
-            if (action === 'ok' || action === 'playpause') { if (!repeat) toggle(); return true; }
+            if (action === 'ok' || action === 'playpause') {
+                if (repeat) return true;
+                if (seek.pending() !== 0) { clearTimeout(commitTimer); commitSeek(); } // OK aplica el salto al instante
+                else toggle();
+                return true;
+            }
             if (action === 'play') { video.play(); showOsd(); return true; }
             if (action === 'pause') { video.pause(); showOsd(); return true; }
             if (action === 'left' || action === 'rewind') { pressSeek(-1, repeat); return true; }
             if (action === 'right' || action === 'forward') { pressSeek(1, repeat); return true; }
-            if (action === 'up' || action === 'down') { showOsd(); return true; }
+            // ↑ con los controles a la vista los quita (igual que Atrás); ocultos, muestra la barra de avance.
+            if (action === 'up') { if (osdVisible) { seek.cancel(); clearTimeout(commitTimer); paintBar(); hideOsd(); } else showOsd(); return true; }
+            if (action === 'down') { if (!osdVisible) showOsd(); return true; }
             if (action === 'stop') { app().back(); return true; }
             return false;
         }
@@ -802,7 +817,7 @@
         showOsd();
 
         return {
-            el: h('div', { class: 'screen player' }, video, osd, status, failure),
+            el: h('div', { class: 'screen player' }, video, pausedIcon, osd, status, failure),
             ready: true, onKey: onKey, fullscreen: true,
             destroy: function () {
                 leaving = true;

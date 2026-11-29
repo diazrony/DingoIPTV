@@ -8,8 +8,8 @@ Todo lo que se pega en el formulario de [LG Seller Lounge](https://seller.lgapps
 |---|---|
 | Nombre | Dingo IPTV |
 | ID de la app | `com.dingoiptv.tv` (no se puede cambiar después de publicar) |
-| Versión | 1.1.0 (cada envío necesita una versión nueva: 1.1.1, 1.2.0…) |
-| Paquete | `dist/com.dingoiptv.tv_1.1.0_all.ipk` (`cd webos && npm run package`) |
+| Versión | 1.1.1 (cada envío necesita una versión nueva: 1.1.2, 1.2.0…) |
+| Paquete | `dist/com.dingoiptv.tv_1.1.1_all.ipk` (`cd webos && npm run package`) |
 | Tipo | Web app, 1920x1080 |
 | Categoría sugerida | Video / Entretenimiento |
 | Idiomas de la interfaz | Español |
